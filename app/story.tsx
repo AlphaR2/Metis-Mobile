@@ -5,127 +5,78 @@ import { Pressable, View } from 'react-native'
 import { art } from '@/art'
 import { colors } from '@/theme'
 import { usePlayer } from '@/features/player/store'
-import { Cave, Page, Plate, T, goReplace } from '@/ui/kit'
+import { Cave, Page, Plate, T, goReplace, useIsPortrait } from '@/ui/kit'
 
 const SLIDES = [
   {
-    title: 'Prediction markets, minus the boring',
-    body: 'Yes or no questions make you wait days for an answer. Metis turns real markets into games you can feel, with results in seconds.',
+    title: 'Every room has a caller',
+    body: 'Wherever a game is on, someone shouts a call. Metis takes that call, locks it, and carries it from kickoff to payout on Solana.',
   },
   {
-    title: 'One app, a suite of games',
-    body: 'Every game is a live market in disguise: a price, a fight, a race. You play for fun, and the market does the rest.',
+    title: 'Two ways in: App and Game',
+    body: 'In the App you back a side on a live match. In the Game, markets become something you play: a live price, a rail, a charge of dynamite.',
   },
   {
     title: 'Play free, or play for real',
-    body: "Start with practice money. When you're ready, deposit USDC. Every result is settled on Solana, so you can check it yourself.",
+    body: "Start with practice money. When you're ready, use devnet test USDC. Every result is settled on Solana, so you can check it yourself.",
   },
 ]
+
+const card = {
+  borderRadius: 14,
+  borderWidth: 1,
+  borderColor: colors.line,
+  backgroundColor: colors.card,
+} as const
 
 function Visual({ i }: { i: number }) {
   if (i === 0)
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View
-          style={{
-            width: 150,
-            padding: 12,
-            borderRadius: 14,
-            borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: colors.card,
-            opacity: 0.6,
-          }}
-        >
-          <T v="small" style={{ fontSize: 10 }}>
-            Will BTC close above $100k this week?
-          </T>
-          <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
-            <View
-              style={{
-                flex: 1,
-                height: 30,
-                borderRadius: 8,
-                backgroundColor: '#1F3A2C',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <T v="num" color="#5EE29A" style={{ fontSize: 12 }}>
-                YES 62c
-              </T>
-            </View>
-            <View
-              style={{
-                flex: 1,
-                height: 30,
-                borderRadius: 8,
-                backgroundColor: '#3A1F28',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <T v="num" color="#FF7D7D" style={{ fontSize: 12 }}>
-                NO 38c
-              </T>
-            </View>
-          </View>
-          <T v="small" style={{ fontSize: 9, marginTop: 8 }}>
-            Wait 6 days for the answer
-          </T>
-        </View>
-        <T v="h1" color={colors.cyan}>
-          ›
+      <View style={[card, { width: '100%', maxWidth: 320, padding: 14, gap: 10 }]}>
+        <T v="label" color={colors.cyan}>
+          LIVE · FULL TIME IN 40 MIN
         </T>
-        <View
-          style={{
-            width: 190,
-            height: 150,
-            borderRadius: 14,
-            overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: 'rgba(0,247,255,0.4)',
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-          }}
-        >
-          <Image source={art.bg} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
-          <Image source={art.cart} style={{ width: 100, height: 76, marginBottom: 10 }} contentFit="contain" />
+        <T v="h2">Red Lions v Blue Kites</T>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[
+            ['HOME', '2.4x', colors.pink],
+            ['DRAW', '3.1x', colors.lineStrong],
+            ['AWAY', '3.6x', colors.lineStrong],
+          ].map(([n, x, c]) => (
+            <View
+              key={n}
+              style={{
+                flex: 1,
+                height: 52,
+                borderRadius: 10,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderWidth: 1.5,
+                borderColor: c,
+                backgroundColor: n === 'HOME' ? colors.pinkSoft : colors.plate,
+              }}
+            >
+              <T v="label">{n}</T>
+              <T v="num">{x}</T>
+            </View>
+          ))}
         </View>
+        <T v="small">Your call, signed in your wallet.</T>
       </View>
     )
   if (i === 1)
     return (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', width: 330, gap: 10 }}>
+      <View style={{ flexDirection: 'row', gap: 10, width: '100%', maxWidth: 340 }}>
         {[
-          ['Dig', 'Ride a live price and crack the rock.', true],
-          ['Liftoff', 'Fly a rocket as far as the price climbs.', false],
-          ['Fights', 'Back a fighter and watch it live.', false],
-          ['Races', 'Pick a runner and win the pot.', false],
-        ].map(([n, d, live]) => (
-          <View
-            key={n as string}
-            style={{
-              width: 160,
-              height: 90,
-              borderRadius: 14,
-              padding: 10,
-              backgroundColor: colors.card,
-              borderWidth: live ? 1.5 : 1,
-              borderColor: live ? colors.cyan : colors.line,
-              opacity: live ? 1 : 0.7,
-            }}
-          >
-            <T v="h2">{n as string}</T>
-            <T v="small" style={{ fontSize: 10, marginTop: 2 }}>
-              {d as string}
+          ['APP', 'Back a side on a live match.', colors.pink],
+          ['GAME', 'Dig: ride a live price, crack the rock.', colors.cyan],
+        ].map(([n, d, c]) => (
+          <View key={n} style={[card, { flex: 1, minHeight: 120, padding: 12, borderColor: c, borderWidth: 1.5 }]}>
+            <T v="h2" color={c}>
+              {n}
             </T>
-            <T
-              v="label"
-              color={live ? colors.cyan : colors.faint}
-              style={{ position: 'absolute', right: 10, bottom: 8 }}
-            >
-              {live ? 'PLAYABLE' : 'SOON'}
+            <T v="small" style={{ marginTop: 4 }}>
+              {d}
             </T>
           </View>
         ))}
@@ -133,7 +84,7 @@ function Visual({ i }: { i: number }) {
     )
   return (
     <View style={{ alignItems: 'center', gap: 12 }}>
-      <Image source={art.chest} style={{ width: 170, height: 130 }} contentFit="contain" />
+      <Image source={art.chest} style={{ width: 150, height: 112 }} contentFit="contain" />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <View
           style={{
@@ -160,7 +111,7 @@ function Visual({ i }: { i: number }) {
           }}
         >
           <T v="num" style={{ fontSize: 12 }}>
-            REAL USDC
+            TEST USDC
           </T>
         </View>
       </View>
@@ -170,6 +121,7 @@ function Visual({ i }: { i: number }) {
 
 export default function Story() {
   const [i, setI] = useState(0)
+  const portrait = useIsPortrait()
   const finish = usePlayer((p) => p.finishStory)
   const done = () => {
     finish()
@@ -177,13 +129,21 @@ export default function Story() {
   }
   const slide = SLIDES[i]
   return (
-    <Cave image dim={0.7}>
+    <Cave>
       <Page>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-          <View style={{ flex: 1, alignItems: 'center' }}>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: portrait ? 'column' : 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: portrait ? 24 : 28,
+          }}
+        >
+          <View style={{ flex: portrait ? undefined : 1, alignItems: 'center', alignSelf: 'stretch' }}>
             <Visual i={i} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: portrait ? undefined : 1, alignSelf: 'stretch' }}>
             <T v="label" color={colors.pinkLight}>
               THE METIS STORY · {i + 1} OF 3
             </T>

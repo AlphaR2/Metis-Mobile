@@ -1,9 +1,6 @@
 import { Redirect } from 'expo-router'
 
-import { usePlayer } from '@/features/player/store'
-
+/** Every launch starts on the splash, which then sends the player on. */
 export default function Index() {
-  const onboarded = usePlayer((p) => p.onboarded)
-  const startDone = usePlayer((p) => p.startDone)
-  return <Redirect href={(onboarded ? (startDone ? '/games' : '/start') : '/welcome') as never} />
+  return <Redirect href="/welcome" />
 }

@@ -15,6 +15,12 @@ export const art = {
   emerald: require('./assets/dig/emerald.png'),
   diamond: require('./assets/dig/diamond.png'),
   chest: require('./assets/dig/chest.png'),
+  stadium: require('./assets/app/stadium.jpg'),
+  ball: require('./assets/app/ball.jpg'),
+  digCover: require('./assets/app/dig-cover.jpg'),
+  liftoff: require('./assets/app/liftoff.jpg'),
+  fights: require('./assets/app/fights.jpg'),
+  races: require('./assets/app/races.jpg'),
 } as const
 
 export type CharacterId = 'girl' | 'prospector' | 'mole' | 'robot'

@@ -1,4 +1,4 @@
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import { colors } from '@/theme'
 import { titleFor, xpToNext } from '@/features/player/progression'
@@ -9,7 +9,7 @@ export default function Profile() {
   const p = usePlayer()
   const need = xpToNext(p.level)
   const stat = (label: string, v: string, color?: string) => (
-    <Card style={{ flex: 1, paddingVertical: 8 }}>
+    <Card style={{ flexBasis: '40%', flexGrow: 1, paddingVertical: 10 }}>
       <T v="label">{label}</T>
       <T v="h1" color={color} style={{ fontSize: 20 }}>
         {v}
@@ -17,8 +17,12 @@ export default function Profile() {
     </Card>
   )
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-      <Card style={{ width: 250, gap: 8 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <Card style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Face id={p.equipped.character} size={64} />
           <View style={{ flex: 1 }}>
@@ -38,18 +42,16 @@ export default function Profile() {
           <T v="num">{p.gold.toLocaleString()}</T>
           <T v="small">Gold</T>
         </View>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 'auto' }}>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
           <Plate label="Level" kind="ghost" onPress={() => go('/progress')} style={{ flex: 1, minHeight: 38 }} />
           <Plate label="Share" onPress={() => go('/share')} style={{ flex: 1, minHeight: 38 }} />
         </View>
       </Card>
-      <View style={{ flex: 1, gap: 8 }}>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {stat('DIGS', p.digs.toLocaleString())}
           {stat('FINDS', p.finds.toLocaleString())}
           {stat('BEST STREAK', String(p.bestStreak))}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
           {stat('VOLUME', `$${fmt(p.volume)}`)}
           {stat(
             'REAL P&L',
@@ -58,7 +60,7 @@ export default function Profile() {
           )}
           {stat('LOGIN STREAK', `${p.loginStreak} d`)}
         </View>
-        <Card style={{ flex: 1, gap: 6 }}>
+        <Card style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row' }}>
             <T v="label" style={{ flex: 1 }}>
               RECENT FINDS
@@ -79,6 +81,6 @@ export default function Profile() {
           )}
         </Card>
       </View>
-    </View>
+    </ScrollView>
   )
 }

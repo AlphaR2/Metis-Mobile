@@ -43,9 +43,6 @@ import { tierFor, type Tier } from '@/features/player/progression'
 
 import { DELAY, type BoardProps, type Effect } from './board-types'
 
-export const COLS = 5
-export const ROWS = 6
-
 const C = {
   bgTop: '#160A33',
   bgBottom: '#06030E',
@@ -67,7 +64,11 @@ const TIER_FILL: Record<Tier, string> = {
 
 export default function DigBoard({ session, width: W, height: H, top, bottom, version, effects, onCell }: BoardProps) {
   const { grid } = session
-  const headX = Math.round(W * 0.27)
+  // Held upright the board is tall and narrow: fewer columns ahead, more rows of price.
+  const portrait = H > W
+  const COLS = portrait ? 4 : 5
+  const ROWS = portrait ? 7 : 6
+  const headX = Math.round(W * (portrait ? 0.22 : 0.27))
   const colW = (W - headX) / COLS
   const plotH = H - top - bottom
   const rowH = plotH / ROWS

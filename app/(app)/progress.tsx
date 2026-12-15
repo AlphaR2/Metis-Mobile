@@ -10,10 +10,14 @@ import { Bar, Body, Card, Gold, T, go } from '@/ui/kit'
 export default function Progress() {
   const p = usePlayer()
   const need = xpToNext(p.level)
-  const levels = Array.from({ length: 8 }, (_, i) => p.level - 1 + i).filter((l) => l >= 1 && l <= 50)
+  const levels = Array.from({ length: 4 }, (_, i) => p.level + i).filter((l) => l >= 1 && l <= 50)
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-      <Card style={{ width: 240, alignItems: 'center', gap: 4 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <Card style={{ alignItems: 'center', gap: 4 }}>
         <Body id={p.equipped.character} height={120} />
         <T v="label" color={colors.pinkLight}>
           {titleFor(p.level).toUpperCase()}
@@ -35,7 +39,7 @@ export default function Progress() {
           <T v="num">{p.gold.toLocaleString()}</T>
         </View>
       </Card>
-      <View style={{ flex: 1, gap: 8 }}>
+      <View style={{ gap: 10 }}>
         <Card>
           <View style={{ flexDirection: 'row' }}>
             <T v="label" style={{ flex: 1 }}>
@@ -45,7 +49,7 @@ export default function Progress() {
               What are Gold and XP?
             </T>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
             {levels.map((l) => {
               const r = rewardFor(l)
               const done = l <= p.level
@@ -54,9 +58,9 @@ export default function Progress() {
                 <View
                   key={l}
                   style={{
-                    width: 92,
-                    height: 100,
-                    marginRight: 8,
+                    flexBasis: '40%',
+                    flexGrow: 1,
+                    height: 110,
                     borderRadius: 14,
                     alignItems: 'center',
                     paddingTop: 8,
@@ -85,10 +89,10 @@ export default function Progress() {
                 </View>
               )
             })}
-          </ScrollView>
+          </View>
         </Card>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-          <Card style={{ flex: 1 }}>
+        <View style={{ gap: 10 }}>
+          <Card>
             <T v="label">HOW YOU EARN XP</T>
             {[
               ['Plant a charge', '+5'],
@@ -108,7 +112,7 @@ export default function Progress() {
               </View>
             ))}
           </Card>
-          <Card style={{ flex: 1 }}>
+          <Card>
             <T v="label">GOOD TO KNOW</T>
             <T v="small" color="#C8C6E6" style={{ marginTop: 4 }}>
               XP comes from playing, never from how much you stake. Practice rounds earn half XP. Titles: Rookie 1,
@@ -120,6 +124,6 @@ export default function Progress() {
           </Card>
         </View>
       </View>
-    </View>
+    </ScrollView>
   )
 }

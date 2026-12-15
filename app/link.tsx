@@ -12,7 +12,7 @@ export default function Link() {
   const onboarded = usePlayer((p) => p.onboarded)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const next = () => goReplace(onboarded ? '/games' : '/create')
+  const next = () => goReplace(onboarded ? '/markets' : '/create')
   const connect = async () => {
     setBusy(true)
     setErr(null)
@@ -28,10 +28,10 @@ export default function Link() {
     }
   }
   return (
-    <Cave image dim={0.8}>
+    <Cave>
       <Page>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Card style={{ width: 420, padding: 20, gap: 10 }}>
+          <Card style={{ width: '100%', maxWidth: 420, padding: 20, gap: 10 }}>
             <T v="h1">Connect your wallet</T>
             <T v="small">Your wallet signs real plays on devnet with test USDC. Metis never holds your keys.</T>
             <Plate

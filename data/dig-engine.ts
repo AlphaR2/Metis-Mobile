@@ -21,6 +21,8 @@ export interface Mine {
   bandPct: number
   /** Volatility per sqrt-second, used to price the cells. */
   sigma: number
+  /** Chance a column passes with no new trade (thinly traded coins); the current row is never priced below it. */
+  stay?: number
   blurb: string
 }
 
@@ -34,8 +36,9 @@ export const MINES: Mine[] = [
     coinId: 'solana',
     symbol: 'SOL',
     colSecs: 6,
-    bandPct: 0.0005,
-    sigma: 0.00014,
+    bandPct: 0.00026,
+    sigma: 0.00007,
+    stay: 0.6,
     blurb: 'Steady rock, steady finds.',
   },
   {
@@ -45,7 +48,8 @@ export const MINES: Mine[] = [
     symbol: 'BTC',
     colSecs: 6,
     bandPct: 0.0006,
-    sigma: 0.00016,
+    sigma: 0.00015,
+    stay: 0.75,
     blurb: 'Heavy rock, bigger swings.',
   },
   {
@@ -54,8 +58,9 @@ export const MINES: Mine[] = [
     coinId: 'bonk',
     symbol: 'BONK',
     colSecs: 15,
-    bandPct: 0.00013,
-    sigma: 0.00003,
+    bandPct: 0.00007,
+    sigma: 0.000012,
+    stay: 0.96,
     blurb: 'Quiet for a while, then loud.',
   },
   {
@@ -64,14 +69,15 @@ export const MINES: Mine[] = [
     coinId: 'pump-fun',
     symbol: 'PUMP',
     colSecs: 20,
-    bandPct: 0.0007,
-    sigma: 0.00014,
+    bandPct: 0.00026,
+    sigma: 0.00004,
+    stay: 0.93,
     blurb: 'Slow seams, sudden veins.',
   },
 ]
 
 export const HOUSE_EDGE = 0.05
-export const MAX_MULTIPLIER = 99
+export const MAX_MULTIPLIER = 10
 export const LOCK_SECS = 2
 
 /** Standard normal CDF (Abramowitz-Stegun approximation). */
@@ -139,7 +145,10 @@ export function cellProbability(mine: Mine, g: Grid, price: number, nowSecs: num
   const h = Math.max(at - nowSecs, 1)
   const sd = Math.max(mine.sigma * price * Math.sqrt(h) * 0.85, g.band * 0.05)
   const lo = rowLow(g, row)
-  const p = normCdf((lo + g.band - price) / sd) - normCdf((lo - price) / sd)
+  let p = normCdf((lo + g.band - price) / sd) - normCdf((lo - price) / sd)
+  // Thinly traded coins often print no trade for a column or more: the row the price is in now is at least as
+  // likely as "no new price", stay^(columns ahead). Without this the obvious outcome would overpay.
+  if (mine.stay && price >= lo && price < lo + g.band) p = Math.max(p, Math.pow(mine.stay, h / mine.colSecs))
   return Math.min(Math.max(p, 0.003), 0.98)
 }
 

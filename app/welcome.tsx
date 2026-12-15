@@ -1,50 +1,66 @@
 import { Image } from 'expo-image'
-import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
-import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
+import { router } from 'expo-router'
+import { useEffect } from 'react'
+import { View } from 'react-native'
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated'
 
 import { art } from '@/art'
-import { colors } from '@/theme'
-import { Bar, T, goReplace } from '@/ui/kit'
 import { usePlayer } from '@/features/player/store'
+import { colors } from '@/theme'
+import { Cave, T } from '@/ui/kit'
 
+/** The splash: the Metis mark on the night background, then on to wherever the player left off. */
 export default function Welcome() {
-  const seen = usePlayer((p) => p.storySeen)
-  const [p, setP] = useState(0)
-  const bob = useSharedValue(0)
+  const onboarded = usePlayer((p) => p.onboarded)
+  const startDone = usePlayer((p) => p.startDone)
+  const storySeen = usePlayer((p) => p.storySeen)
   useEffect(() => {
-    bob.value = withRepeat(withTiming(1, { duration: 900 }), -1, true)
-    const id = setInterval(() => setP((x) => Math.min(1, x + 0.04)), 100)
-    return () => clearInterval(id)
-  }, [bob])
-  useEffect(() => {
-    if (p >= 1) goReplace(seen ? '/link' : '/story')
-  }, [p, seen])
-  const cart = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value * -4 }] }))
+    const next = onboarded ? (startDone ? '/markets' : '/start') : storySeen ? '/link' : '/story'
+    const id = setTimeout(() => router.replace(next as never), 1800)
+    return () => clearTimeout(id)
+  }, [onboarded, startDone, storySeen])
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Image source={art.tunnel} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,7,20,0.35)' }]} />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        <Image source={art.mark} style={{ width: 84, height: 52, marginBottom: 8 }} contentFit="contain" />
-        <T v="title" style={{ fontSize: 64, lineHeight: 68, letterSpacing: 6 }} color={colors.cyan}>
+    <Cave style={{ alignItems: 'center', justifyContent: 'center' }}>
+      {/* two soft glows behind the mark: cyan on the left, pink on the right */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          width: 280,
+          height: 280,
+          borderRadius: 140,
+          backgroundColor: colors.cyan,
+          opacity: 0.1,
+          transform: [{ translateX: -70 }, { translateY: -20 }],
+        }}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          width: 280,
+          height: 280,
+          borderRadius: 140,
+          backgroundColor: colors.pink,
+          opacity: 0.1,
+          transform: [{ translateX: 70 }, { translateY: 20 }],
+        }}
+      />
+      <Animated.View entering={FadeIn.duration(600)}>
+        <Image source={art.mark} style={{ width: 150, height: 92 }} contentFit="contain" />
+      </Animated.View>
+      <Animated.View
+        entering={FadeInUp.delay(350).duration(500)}
+        style={{ alignItems: 'center', gap: 4, marginTop: 14 }}
+      >
+        <T v="title" style={{ letterSpacing: 6 }}>
           METIS
         </T>
-        <T v="label" color={colors.pinkLight} style={{ fontSize: 12, marginTop: 6 }}>
-          PREDICTION MARKETS YOU CAN PLAY
+        <T v="small" color={colors.cyan}>
+          Make the call.
         </T>
-        <Animated.View style={[{ marginTop: 14 }, cart]}>
-          <Image source={art.cart} style={{ width: 90, height: 70 }} contentFit="contain" />
-        </Animated.View>
-      </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', gap: 6 }}>
-        <View style={{ width: 260 }}>
-          <Bar value={p} color={colors.pink} />
-        </View>
-        <T v="label" color={colors.muted}>
-          LOADING THE MINES
-        </T>
-      </View>
-    </View>
+      </Animated.View>
+    </Cave>
   )
 }

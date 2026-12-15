@@ -4,7 +4,7 @@ import { Keyboard, Pressable, TextInput, View } from 'react-native'
 import { characters, type CharacterId } from '@/art'
 import { colors, fonts } from '@/theme'
 import { usePlayer } from '@/features/player/store'
-import { Body, Card, Cave, Face, Page, Plate, T, goReplace } from '@/ui/kit'
+import { Body, Card, Cave, Face, Page, Plate, T, goReplace, useIsPortrait } from '@/ui/kit'
 
 const IDS = Object.keys(characters) as CharacterId[]
 const field = {
@@ -25,6 +25,7 @@ export default function Create() {
   const [name, setName] = useState('')
   const [user, setUser] = useState('')
   const [kb, setKb] = useState(false)
+  const portrait = useIsPortrait()
   useEffect(() => {
     const a = Keyboard.addListener('keyboardDidShow', () => setKb(true))
     const b = Keyboard.addListener('keyboardDidHide', () => setKb(false))
@@ -35,10 +36,10 @@ export default function Create() {
   }, [])
   const valid = name.trim().length >= 2 && /^[a-z0-9_]{3,16}$/.test(user)
   return (
-    <Cave image dim={0.8}>
+    <Cave>
       <Page>
         <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
-          {kb ? null : (
+          {kb || portrait ? null : (
             <View
               style={{
                 width: 250,
@@ -91,8 +92,8 @@ export default function Create() {
                 </View>
               </>
             )}
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: portrait ? 'column' : 'row', gap: 10 }}>
+              <View style={{ flex: portrait ? undefined : 1, gap: 4 }}>
                 <T v="label">DISPLAY NAME</T>
                 <TextInput
                   disableFullscreenUI
@@ -104,7 +105,7 @@ export default function Create() {
                   style={field}
                 />
               </View>
-              <View style={{ flex: 1, gap: 4 }}>
+              <View style={{ flex: portrait ? undefined : 1, gap: 4 }}>
                 <T v="label">USERNAME</T>
                 <TextInput
                   disableFullscreenUI

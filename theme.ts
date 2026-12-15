@@ -1,13 +1,17 @@
-/** Metis, "Miami night": near-black violet, cyan for the line and wins, hot pink for picks and primary buttons. */
+/** Metis, "Miami night": near-black violet, cyan for the line and wins, hot pink for picks and live, ice white buttons. */
 export const colors = {
   bg: '#0A0714',
+  primary: '#E8FFFE',
+  onPrimary: '#0A0714',
+  sheet: '#14102A',
+  soft: '#B8B4D6',
   panel: 'rgba(12,8,26,0.86)',
   card: '#130E24',
   plate: '#0E0A1E',
   line: 'rgba(255,255,255,0.10)',
   lineStrong: 'rgba(255,255,255,0.18)',
   text: '#E8FFFE',
-  muted: '#8F8AAE',
+  muted: '#9A96B8',
   faint: '#5E5A7A',
   cyan: '#00F7FF',
   cyanSoft: 'rgba(0,247,255,0.14)',

@@ -7,6 +7,9 @@ import {
   GOLD_SPAN,
   MINES,
   cellMultiplier,
+  cellProbability,
+  colOf,
+  colStart,
   makeGrid,
   normCdf,
   rowOf,
@@ -55,7 +58,7 @@ describe('dig engine', () => {
 // If this fails, the screen and the server would disagree about prices or results: change both together.
 describe('rules shared with the Dig server', () => {
   // A fixed mine for the vectors, so retuning the real mines doesn't move them.
-  const mine = { ...MINES[0], id: 'vector', colSecs: 6, bandPct: 0.003, sigma: 0.00045 }
+  const mine = { ...MINES[0], id: 'vector', colSecs: 6, bandPct: 0.003, sigma: 0.00045, stay: undefined }
   const g = makeGrid(mine, 142.18, 1000003)
 
   it('builds the same grid', () => {
@@ -67,9 +70,9 @@ describe('rules shared with the Dig server', () => {
       [0, 0, 1.02],
       [1, 0, 1.1162135583217434],
       [1, 1, 6.416401856166898],
-      [2, -1, 33.44990039253868],
-      [3, 2, 99],
-      [5, -3, 99],
+      [2, -1, 10],
+      [3, 2, 10],
+      [5, -3, 10],
     ]
     for (const [c, r, m] of want) expect(cellMultiplier(mine, g, 142.5, 1000004.5, c, r)).toBeCloseTo(m, 10)
   })
@@ -93,10 +96,20 @@ describe('rules shared with the Dig server', () => {
     const want: [number, number, number][] = [
       [1, 0, 4.1500016822067005],
       [2, 1, 1.6390827948185027],
-      [3, -2, 99],
+      [3, -2, 10],
     ]
     for (const [c, r, m] of want) expect(cellMultiplier(mine, w, 142.5, 1000004.5, c, r)).toBeCloseTo(m, 10)
     expect(makeGrid(mine, 142.18, 1000003, { risk: 'safe' }).band).toBeCloseTo(0.6824640000000001, 12)
     expect((GOLD_PAY * (2 * GOLD_SPAN + GOLD_BOOST)) / (2 * GOLD_SPAN + 1)).toBeCloseTo(1, 12)
+  })
+
+  it('never prices the current row below stay^(columns ahead)', () => {
+    const m = { ...mine, stay: 0.97 }
+    const g2 = makeGrid(m, 142.18, 1000003)
+    const price = g2.anchor + g2.band / 2
+    const col = colOf(g2, 1000003) + 1
+    const h = colStart(g2, col) - 1000003
+    expect(cellProbability(m, g2, price, 1000003, col, 0)).toBeCloseTo(Math.pow(0.97, h / 6), 12)
+    expect(cellProbability(m, g2, price, 1000003, col, 1)).toBeLessThan(0.5)
   })
 })

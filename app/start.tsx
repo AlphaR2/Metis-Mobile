@@ -4,7 +4,7 @@ import { digEnabled } from '@/data/dig-live'
 import { usePlayer, type Mode } from '@/features/player/store'
 import { testSound, useAudioPrefs } from '@/features/sound/sound'
 import { colors } from '@/theme'
-import { Card, Cave, Page, Plate, T, goReplace } from '@/ui/kit'
+import { Card, Cave, Page, Plate, T, goReplace, useIsPortrait } from '@/ui/kit'
 
 const MODES: { id: Mode; name: string; tag: string; blurb: string; line: string; soft: string }[] = [
   {
@@ -32,6 +32,7 @@ export default function Start() {
   const finish = usePlayer((p) => p.finishStart)
   const audio = useAudioPrefs()
   const server = digEnabled()
+  const portrait = useIsPortrait()
 
   const row = (label: string, value: boolean, key: 'sound' | 'music' | 'haptics') => (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 40 }}>
@@ -43,13 +44,20 @@ export default function Start() {
   )
 
   return (
-    <Cave image dim={0.8}>
+    <Cave>
       <Page>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
-          <Card style={{ flex: 1.5, padding: 16, gap: 8 }}>
+        <View style={{ flex: 1, flexDirection: portrait ? 'column' : 'row', gap: 14 }}>
+          <Card style={{ flex: portrait ? undefined : 1.5, padding: 16, gap: 8 }}>
             <T v="h1">How do you want to play?</T>
             <T v="small">Pick a mode to start with. You can change it any time in Settings.</T>
-            <View style={{ flex: 1, flexDirection: 'row', gap: 12, marginTop: 6 }}>
+            <View
+              style={{
+                flex: portrait ? undefined : 1,
+                flexDirection: portrait ? 'column' : 'row',
+                gap: 12,
+                marginTop: 6,
+              }}
+            >
               {MODES.map((m) => {
                 const on = mode === m.id
                 return (
@@ -57,7 +65,7 @@ export default function Start() {
                     key={m.id}
                     onPress={() => setMode(m.id)}
                     style={{
-                      flex: 1,
+                      flex: portrait ? undefined : 1,
                       borderRadius: 16,
                       padding: 14,
                       gap: 6,
@@ -100,7 +108,7 @@ export default function Start() {
                 label="Start digging"
                 onPress={() => {
                   finish()
-                  goReplace('/games')
+                  goReplace('/markets')
                 }}
               />
             </View>

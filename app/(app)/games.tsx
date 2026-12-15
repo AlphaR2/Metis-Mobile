@@ -1,156 +1,201 @@
 import { Image } from 'expo-image'
-import { Pressable, View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 
 import { art } from '@/art'
-import { colors } from '@/theme'
-import { SoonIcon } from '@/features/games/soon-icon'
+import { Section, Shade, priceText, useHistory } from '@/features/app/look'
 import { usePlayer } from '@/features/player/store'
-import { Card, Plate, T, go } from '@/ui/kit'
+import { colors } from '@/theme'
+import { Card, Plate, T, fmt, go } from '@/ui/kit'
 
 const SOON = [
-  ['Liftoff', 'Fly a rocket as high as the price climbs.', colors.cyan],
-  ['Fights', 'Back a fighter and watch the bout live.', colors.pinkLight],
-  ['Races', 'Pick a runner and share the pot.', colors.gold],
+  ['Liftoff', 'Ride a rocket as high as the price climbs.', art.liftoff],
+  ['Fights', 'Back a fighter, watch the bout live.', art.fights],
+  ['Races', 'Pick a runner, share the pot.', art.races],
 ] as const
 
+const MINES: [string, string][] = [
+  ['solana', 'SOL'],
+  ['bitcoin', 'BTC'],
+  ['bonk', 'BONK'],
+  ['pump-fun', 'PUMP'],
+]
+
+function MinePrice({ id, sym }: { id: string; sym: string }) {
+  const h = useHistory(id)
+  const p = h[h.length - 1] ?? 0
+  const up = h.length < 2 || p >= h[0]
+  return (
+    <View style={price}>
+      <T v="small" color={colors.soft}>
+        {sym}
+      </T>
+      <T v="num" color={up ? colors.cyan : colors.pinkLight} style={{ fontSize: 15 }} numberOfLines={1}>
+        {priceText(p)}
+      </T>
+    </View>
+  )
+}
+
+/** The Game tab: Dig (playable on live CoinGecko prices) and the games on the way. */
 export default function Games() {
   const jobs = usePlayer((p) => p.jobs)
   const done = jobs.filter((j) => j.progress >= j.goal).length
   const day = usePlayer((p) => p.dailyDay)
+  const play = usePlayer((p) => p.practice)
+
   return (
-    <View style={{ flex: 1, gap: 8 }}>
-      <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-        <Pressable
-          onPress={() => go('/dig')}
-          style={{ flex: 1, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: colors.pink }}
-        >
-          <Image
-            source={art.tunnel}
-            style={{ position: 'absolute', width: '100%', height: '70%' }}
-            contentFit="cover"
-          />
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: 0,
-              backgroundColor: 'rgba(10,7,20,0.55)',
-            }}
-          />
-          <View
-            style={{
-              position: 'absolute',
-              left: 10,
-              top: 10,
-              backgroundColor: colors.cyan,
-              borderRadius: 6,
-              paddingHorizontal: 6,
-              paddingVertical: 2,
-            }}
-          >
-            <T v="label" color="#06222A" style={{ fontSize: 9 }}>
-              LIVE
-            </T>
-          </View>
-          <View style={{ position: 'absolute', left: 58, top: 12 }}>
-            <T v="small" style={{ fontSize: 10 }}>
-              1,284 playing
-            </T>
-          </View>
-          <View style={{ position: 'absolute', left: 12, bottom: 12, right: 12, gap: 4 }}>
-            <T v="h1" style={{ fontSize: 26 }}>
-              Dig
-            </T>
-            <T v="small" color="#C8C6E6">
-              Ride a live price, crack the rock.
-            </T>
-            <Plate label="PLAY" onPress={() => go('/dig')} style={{ marginTop: 4 }} />
-          </View>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 4, marginBottom: 14 }}>
+        <View style={{ flex: 1 }}>
+          <T v="h1" style={{ fontSize: 28, lineHeight: 32 }}>
+            Games
+          </T>
+          <T v="small">The same engine, played as games.</T>
+        </View>
+        <Pressable onPress={() => go('/wallet')} style={chip}>
+          <Image source={art.coins} style={{ width: 18, height: 18 }} contentFit="contain" />
+          <T v="num">{fmt(play, 0)}</T>
+          <T v="small">play</T>
         </Pressable>
-        {SOON.map(([name, tag, icon]) => (
-          <View
-            key={name}
-            style={{
-              flex: 1,
-              borderRadius: 18,
-              borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: '#130E24',
-              alignItems: 'center',
-              paddingTop: 16,
-              paddingHorizontal: 10,
-              gap: 6,
-            }}
-          >
-            <View
-              style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                borderWidth: 1,
-                borderStyle: 'dashed',
-                borderColor: 'rgba(255,255,255,0.2)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <SoonIcon kind={name} color={icon} />
+      </View>
+
+      <Pressable onPress={() => go('/dig')} style={hero}>
+        <Image
+          source={art.digCover}
+          style={{ position: 'absolute', width: '100%', height: '100%' }}
+          contentFit="cover"
+        />
+        <Shade from={0} to={0.96} />
+        <View style={{ position: 'absolute', left: 14, top: 14, flexDirection: 'row', gap: 6 }}>
+          <View style={tag}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.cyan }} />
+            <T v="label" color={colors.text} style={{ fontSize: 10 }}>
+              LIVE PRICES
+            </T>
+          </View>
+        </View>
+        <View style={{ padding: 18, gap: 6 }}>
+          <T v="title" style={{ fontSize: 36, lineHeight: 40 }}>
+            Dig
+          </T>
+          <T v="body" color={colors.soft}>
+            Ride a live price, plant on the rock it will cross, crack it to win. Practice free or play with test eUSDC.
+          </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
+            {MINES.map(([id, sym]) => (
+              <MinePrice key={id} id={id} sym={sym} />
+            ))}
+          </View>
+          <Plate label="Play Dig" onPress={() => go('/dig')} style={{ marginTop: 8 }} />
+          <T v="small" style={{ textAlign: 'center' }}>
+            Data by CoinGecko
+          </T>
+        </View>
+      </Pressable>
+
+      <Section title="Coming soon" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {SOON.map(([name, line, img], i) => {
+          // Two per row; the odd one out takes the full width as a banner.
+          const wide = i === SOON.length - 1 && SOON.length % 2 === 1
+          return (
+            <View key={name} style={[soon, { width: wide ? '100%' : half }]}>
+              <Image source={img} style={{ width: '100%', aspectRatio: wide ? 2.2 : 1.15 }} contentFit="cover" />
+              <View style={{ padding: 12, gap: 3 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <T v="h2" style={{ flex: 1 }}>
+                    {name}
+                  </T>
+                  <T v="label" color={colors.gold} style={{ fontSize: 9 }}>
+                    SOON
+                  </T>
+                </View>
+                <T v="small" numberOfLines={2}>
+                  {line}
+                </T>
+              </View>
             </View>
-            <T v="h2" color="#C8C6E6">
-              {name}
+          )
+        })}
+      </View>
+
+      <Section title="Every day" />
+      <View style={{ gap: 10 }}>
+        <Pressable onPress={() => go('/daily')}>
+          <Card style={row}>
+            <Image source={art.chest} style={{ width: 36, height: 36 }} contentFit="contain" />
+            <View style={{ flex: 1 }}>
+              <T v="h2">Daily chest</T>
+              <T v="small">Day {(day % 7) + 1} of 7</T>
+            </View>
+            <T v="h2" color={colors.cyan}>
+              Claim
             </T>
-            <T v="small" style={{ textAlign: 'center', fontSize: 10 }}>
-              {tag}
-            </T>
-            <T v="label" color={colors.gold} style={{ fontSize: 10 }}>
-              COMING SOON
-            </T>
-            <Pressable
-              style={{
-                marginTop: 'auto',
-                marginBottom: 10,
-                alignSelf: 'stretch',
-                height: 34,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: colors.lineStrong,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <T v="small" color={colors.text}>
-                Notify me
+          </Card>
+        </Pressable>
+        <Pressable onPress={() => go('/jobs')}>
+          <Card style={row}>
+            <Image source={art.emerald} style={{ width: 36, height: 36 }} contentFit="contain" />
+            <View style={{ flex: 1 }}>
+              <T v="h2">Today&apos;s jobs</T>
+              <T v="small">
+                {done} of {jobs.length} done
               </T>
-            </Pressable>
-          </View>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pressable onPress={() => go('/daily')} style={{ flex: 1 }}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-            <Image source={art.chest} style={{ width: 30, height: 30 }} contentFit="contain" />
-            <T v="body" style={{ flex: 1, fontFamily: undefined }}>
-              Daily chest · day {(day % 7) + 1} of 7
-            </T>
-            <T v="num" color={colors.cyan} style={{ fontSize: 11 }}>
-              CLAIM
-            </T>
-          </Card>
-        </Pressable>
-        <Pressable onPress={() => go('/jobs')} style={{ flex: 1 }}>
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
-            <Image source={art.emerald} style={{ width: 30, height: 30 }} contentFit="contain" />
-            <T v="body" style={{ flex: 1 }}>
-              Today&apos;s jobs · {done} of {jobs.length} done
-            </T>
-            <T v="num" color={colors.cyan} style={{ fontSize: 11 }}>
-              OPEN
+            </View>
+            <T v="h2" color={colors.cyan}>
+              Open
             </T>
           </Card>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   )
 }
+
+const chip = {
+  flexDirection: 'row' as const,
+  alignItems: 'center' as const,
+  gap: 6,
+  height: 40,
+  paddingHorizontal: 12,
+  borderRadius: 20,
+  backgroundColor: '#150F2B',
+  borderWidth: 1,
+  borderColor: colors.lineStrong,
+}
+const hero = {
+  height: 420,
+  borderRadius: 26,
+  overflow: 'hidden' as const,
+  borderWidth: 1,
+  borderColor: colors.lineStrong,
+  justifyContent: 'flex-end' as const,
+  backgroundColor: colors.card,
+}
+const tag = {
+  flexDirection: 'row' as const,
+  alignItems: 'center' as const,
+  gap: 6,
+  paddingHorizontal: 9,
+  paddingVertical: 5,
+  borderRadius: 8,
+  backgroundColor: 'rgba(10,7,20,0.75)',
+}
+const half = '48%' as const
+const price = {
+  width: '48%' as const,
+  paddingVertical: 8,
+  paddingHorizontal: 10,
+  borderRadius: 12,
+  backgroundColor: 'rgba(10,7,20,0.72)',
+  borderWidth: 1,
+  borderColor: colors.line,
+}
+const soon = {
+  borderRadius: 18,
+  overflow: 'hidden' as const,
+  borderWidth: 1,
+  borderColor: colors.line,
+  backgroundColor: colors.card,
+}
+const row = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 14 }
