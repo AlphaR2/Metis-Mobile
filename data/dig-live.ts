@@ -114,6 +114,25 @@ export interface SessionView {
 export interface SessionOptions {
   risk: Risk
   gold: boolean
+  /** How the player shows on the leaderboard (their own choice, from their profile). */
+  name?: string
+  handle?: string
+  face?: string
+}
+
+export interface LeaderRow {
+  wallet: string
+  name: string
+  handle: string
+  face: string
+  pnl: number
+  rounds: number
+}
+
+/** This week's Dig results from the server's settled sessions; none in the on-phone demo. */
+export async function fetchLeaderboard(): Promise<LeaderRow[]> {
+  if (!digEnabled()) return []
+  return (await call<{ rows: LeaderRow[] }>('/leaderboard')).rows ?? []
 }
 
 const serverApi = {

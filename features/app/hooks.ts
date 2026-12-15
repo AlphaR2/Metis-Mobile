@@ -74,8 +74,10 @@ export function useFaucet(wallet?: string) {
 }
 
 export function useCreateMatch() {
+  // the wallet is how the director limits matches per person (in judge mode), so a shared network is never a limit
+  const wallet = useWalletAddress()
   return useMutation({
-    mutationFn: (v: { mode: 'mock' | 'real'; fixture?: string }) => director.createMatch(v.mode, v.fixture),
+    mutationFn: (v: { mode: 'mock' | 'real'; fixture?: string }) => director.createMatch(v.mode, v.fixture, wallet),
   })
 }
 

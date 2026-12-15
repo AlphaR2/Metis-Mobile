@@ -286,11 +286,3 @@ export const usePlayer = create<PlayerState>()(
     { name: 'metis-player-v1', storage: createJSONStorage(() => AsyncStorage) },
   ),
 )
-
-export const MOCK_LEADERBOARD = [
-  { name: 'Mr Dig', handle: '@mrdig', character: 'girl' as CharacterId, pnl: 6714.75 },
-  { name: 'Needle Queen', handle: '@needleq', character: 'robot' as CharacterId, pnl: 3095.71 },
-  { name: 'Ore Boy', handle: '@oreboy', character: 'prospector' as CharacterId, pnl: 911.15 },
-  { name: 'ada.sol', handle: '@ada', character: 'mole' as CharacterId, pnl: 218.66 },
-  { name: 'hodl king', handle: '@hodlking', character: 'girl' as CharacterId, pnl: 211.9 },
-]

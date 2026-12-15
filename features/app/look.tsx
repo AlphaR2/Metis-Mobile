@@ -1,6 +1,7 @@
 /** Shared pieces for the App and Game tabs: image shades, team badges, sparklines, section headers. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Image } from 'expo-image'
 import Svg, { Defs, LinearGradient, Polyline, Rect, Stop } from 'react-native-svg'
 
 import { getFeed } from '@/data'
@@ -28,7 +29,33 @@ export function Shade({ from = 0.1, to = 0.92, color = '#0A0714' }: { from?: num
 const BADGE = ['#00F7FF', '#FF7DB0', '#FFC93A', '#7CF29A', '#B8A8FF', '#FF9F5A']
 
 /** A round badge with a team's initials, coloured from its name so the same team always looks the same. */
-export function Badge({ name, size = 36 }: { name: string; size?: number }) {
+/** Team crests come from football-data.org's image host only; anything else falls back to initials. */
+const crestOk = (u?: string | null): u is string => !!u && /^https:\/\/crests\.football-data\.org\//.test(u)
+
+export function Badge({ name, size = 36, crest }: { name: string; size?: number; crest?: string | null }) {
+  const [broken, setBroken] = useState(false)
+  if (crestOk(crest) && !broken) {
+    return (
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: '#F4F1FA',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Image
+          source={{ uri: crest }}
+          style={{ width: size * 0.72, height: size * 0.72 }}
+          contentFit="contain"
+          onError={() => setBroken(true)}
+          accessibilityLabel={`${name} crest`}
+        />
+      </View>
+    )
+  }
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   const words = name

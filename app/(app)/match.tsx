@@ -7,6 +7,7 @@ import { art } from '@/art'
 import { useLive, useMatch, usePlay, useWalletAddress } from '@/features/app/hooks'
 import { Badge, Section, Shade } from '@/features/app/look'
 import { cents, usd, winsIf } from '@/features/app/money'
+import { useBusy } from '@/features/app/notice'
 import { BetsCard, FundsCard, Note, errText, useAction } from '@/features/app/parts'
 import type { Match as MatchData, MatchStage } from '@/features/app/schemas'
 import { colors } from '@/theme'
@@ -61,7 +62,7 @@ function Head({ d }: { d: MatchData }) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
           <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-            <Badge name={d.home} size={54} />
+            <Badge name={d.home} size={54} crest={d.homeCrest} />
             <T v="h2" style={{ fontSize: 16, textAlign: 'center' }} numberOfLines={2}>
               {d.home}
             </T>
@@ -81,7 +82,7 @@ function Head({ d }: { d: MatchData }) {
             )}
           </View>
           <View style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-            <Badge name={d.away} size={54} />
+            <Badge name={d.away} size={54} crest={d.awayCrest} />
             <T v="h2" style={{ fontSize: 16, textAlign: 'center' }} numberOfLines={2}>
               {d.away}
             </T>
@@ -220,6 +221,7 @@ export default function Match() {
   const wallet = useWalletAddress()
   const m = useMatch(id)
   const play = usePlay(id ?? '')
+  useBusy(play.isPending, 'Playing the match to full time…')
 
   if (m.isPending)
     return (
@@ -228,7 +230,16 @@ export default function Match() {
         <T v="small">Loading the match</T>
       </View>
     )
-  if (!m.data) return <Note tone="bad">{errText(m.error)}</Note>
+  if (!m.data)
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24 }}>
+        <Note tone="bad">{errText(m.error)}</Note>
+        <T v="body" style={{ textAlign: 'center' }}>
+          This match could not be loaded.
+        </T>
+        <Plate kind="ghost" label="Try again" onPress={() => m.refetch()} />
+      </View>
+    )
   const d = m.data
   const market = d.market ?? null
   const trading = d.stage === 'matching' || d.stage === 'live'

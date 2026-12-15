@@ -6,6 +6,7 @@ import { art } from '@/art'
 import { appConfigured } from '@/features/app/config'
 import { useCreateMatch, useFaucet, useFixtures, useFunds, useMatch, useWalletAddress } from '@/features/app/hooks'
 import { Badge, Section, Shade, Spark, priceText, useHistory } from '@/features/app/look'
+import { useBusy } from '@/features/app/notice'
 import { BetsCard, Note, errText } from '@/features/app/parts'
 import { useRecent, type RecentMatch } from '@/features/app/store'
 import { usd } from '@/features/app/money'
@@ -24,6 +25,7 @@ function Hero() {
   const wallet = useWalletAddress()
   const funds = useFunds(wallet)
   const faucet = useFaucet(wallet)
+  useBusy(faucet.isPending, 'Sending test money to your wallet…')
   return (
     <View style={hero}>
       <Image source={art.stadium} style={{ position: 'absolute', width: '100%', height: '100%' }} contentFit="cover" />
@@ -118,7 +120,7 @@ function FixtureSlide({
   busy,
   onOpen,
 }: {
-  f: { id: string; home: string; away: string; competition?: string }
+  f: { id: string; home: string; away: string; competition?: string; date?: string; homeCrest?: string; awayCrest?: string }
   width: number
   busy: boolean
   onOpen: () => void
@@ -126,15 +128,30 @@ function FixtureSlide({
   return (
     <Slide width={width} onPress={onOpen}>
       <SlideTop chip={(f.competition ?? 'Football').toUpperCase()} color={colors.cyan} right="Real result" />
-      <Teams home={f.home} away={f.away} />
+      <Teams home={f.home} away={f.away} homeCrest={f.homeCrest} awayCrest={f.awayCrest} />
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14 }}>
         <T v="small" style={{ flex: 1 }}>
-          Settled by the Metis oracle
+          {playedText(f.date)}
         </T>
         <SmallBtn label={busy ? 'Opening' : 'Open market'} onPress={onOpen} busy={busy} />
       </View>
     </Slide>
   )
+}
+
+/** A real result is a finished match replayed: say when it was played, so it never looks out of date by accident. */
+function playedText(date?: string) {
+  const d = date ? new Date(date) : null
+  if (!d || Number.isNaN(d.getTime())) return 'Settled by the Metis oracle'
+  const day = (t: Date) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
+  const days = Math.round((day(new Date()) - day(d)) / 86_400_000)
+  const when =
+    days <= 0
+      ? 'today'
+      : days === 1
+        ? 'yesterday'
+        : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  return `Played ${when}, real result replayed`
 }
 
 function Slide({ width, onPress, children }: { width: number; onPress: () => void; children: React.ReactNode }) {
@@ -163,11 +180,21 @@ function SlideTop({ chip: label, color, right }: { chip: string; color: string; 
   )
 }
 
-function Teams({ home, away }: { home: string; away: string }) {
+function Teams({
+  home,
+  away,
+  homeCrest,
+  awayCrest,
+}: {
+  home: string
+  away: string
+  homeCrest?: string
+  awayCrest?: string
+}) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, gap: 8 }}>
       <View style={{ flex: 1, alignItems: 'flex-start', gap: 8 }}>
-        <Badge name={home} size={40} />
+        <Badge name={home} size={40} crest={homeCrest} />
         <T v="h2" style={{ fontSize: 17 }} numberOfLines={1}>
           {home}
         </T>
@@ -176,7 +203,7 @@ function Teams({ home, away }: { home: string; away: string }) {
         v
       </T>
       <View style={{ flex: 1, alignItems: 'flex-end', gap: 8 }}>
-        <Badge name={away} size={40} />
+        <Badge name={away} size={40} crest={awayCrest} />
         <T v="h2" style={{ fontSize: 17, textAlign: 'right' }} numberOfLines={1}>
           {away}
         </T>
@@ -202,6 +229,7 @@ function Oracle() {
   const cardW = W - 32
   const fx = useFixtures()
   const create = useCreateMatch()
+  useBusy(create.isPending, 'Opening the market on Solana devnet…')
   const recent = useRecent()
   const [opening, setOpening] = useState<string | null>(null)
   const [page, setPage] = useState(0)

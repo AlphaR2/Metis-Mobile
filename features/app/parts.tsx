@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, Modal, View } from 'react-native'
 
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
@@ -7,11 +7,29 @@ import { Card, Chip, Plate, T } from '@/ui/kit'
 
 import { prepare, useFaucet, useFunds, usePositions, useSend, useWalletAddress, type Action } from './hooks'
 import { usd } from './money'
+import { demoDisclaimer, notify, useBusy } from './notice'
 import type { BuildResponse, Position } from './schemas'
 
 export const errText = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')
 
-export function Note({ children, tone = 'muted' }: { children: React.ReactNode; tone?: 'muted' | 'bad' | 'good' }) {
+/**
+ * A message for the person. Errors and confirmations open as a modal (see notice.tsx); `inline` keeps one in place,
+ * for text that is already inside a modal. Muted notes describe the screen's state and stay where they are.
+ */
+export function Note({
+  children,
+  tone = 'muted',
+  inline,
+}: {
+  children: React.ReactNode
+  tone?: 'muted' | 'bad' | 'good'
+  inline?: boolean
+}) {
+  const modal = !inline && tone !== 'muted' && typeof children === 'string'
+  useEffect(() => {
+    if (modal) notify(tone === 'bad' ? 'bad' : 'good', children as string)
+  }, [modal, tone, children])
+  if (modal) return null
   const color = tone === 'bad' ? colors.loss : tone === 'good' ? colors.cyan : colors.muted
   return (
     <T v="small" color={color}>
@@ -28,6 +46,8 @@ export function FundsCard() {
   const faucet = useFaucet(wallet)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  useBusy(busy, 'Opening your wallet…')
+  useBusy(faucet.isPending, 'Sending test money to your wallet…')
 
   if (!wallet) {
     return (
@@ -96,8 +116,11 @@ export function useAction(onDone?: () => void) {
   const [preparing, setPreparing] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
+  useBusy(preparing, 'Getting a price from the market…')
+
   const start = async (action: Action) => {
     if (!wallet) return setErr('Connect your wallet first.')
+    if (action.kind === 'buy' && !(await demoDisclaimer())) return
     setErr(null)
     setPreparing(true)
     try {
@@ -163,9 +186,13 @@ export function useAction(onDone?: () => void) {
           <T v="small">
             Checked on this phone: your wallet pays the fee, and it only calls {open.programs.join(', ')}.
           </T>
-          {send.error ? <Note tone="bad">{errText(send.error)}</Note> : null}
+          {send.error ? (
+            <Note tone="bad" inline>
+              {errText(send.error)}
+            </Note>
+          ) : null}
           {send.isSuccess ? (
-            <Note tone={send.data.status === 'failed' ? 'bad' : 'good'}>
+            <Note tone={send.data.status === 'failed' ? 'bad' : 'good'} inline>
               {send.data.status === 'confirmed'
                 ? 'Done. It is on the chain.'
                 : send.data.status === 'failed'

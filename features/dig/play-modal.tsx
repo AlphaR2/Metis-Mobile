@@ -142,7 +142,14 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
     setError(null)
     try {
       setStep('prepare')
-      const created = await digApi.create(address, ui.mineId, duration, deposit, { risk: ui.risk, gold: false })
+      const me = usePlayer.getState()
+      const created = await digApi.create(address, ui.mineId, duration, deposit, {
+        risk: ui.risk,
+        gold: false,
+        name: me.displayName,
+        handle: me.username,
+        face: me.equipped.character,
+      })
       let tx = ''
       if (!demo && !connected && testWallet) {
         tx = (await digApi.devSign(testWallet, created.tx)).tx

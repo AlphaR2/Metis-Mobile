@@ -89,9 +89,22 @@ function WalletSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
                 </T>
               </View>
             </View>
-            {faucet.isSuccess ? <Note tone="good">Test money sent. It lands in a few seconds.</Note> : null}
-            {faucet.error ? <Note tone="bad">{errText(faucet.error)}</Note> : null}
-            {err ? <Note tone="bad">{err}</Note> : null}
+            {/* this sheet is already a modal: its messages stay inside it */}
+            {faucet.isSuccess ? (
+              <Note tone="good" inline>
+                Test money sent. It lands in a few seconds.
+              </Note>
+            ) : null}
+            {faucet.error ? (
+              <Note tone="bad" inline>
+                {errText(faucet.error)}
+              </Note>
+            ) : null}
+            {err ? (
+              <Note tone="bad" inline>
+                {err}
+              </Note>
+            ) : null}
             <Plate
               label={faucet.isPending ? 'Sending' : 'Get test money'}
               disabled={faucet.isPending}
@@ -123,7 +136,11 @@ function WalletSheet({ visible, onClose }: { visible: boolean; onClose: () => vo
               Metis runs on Solana devnet with test money. Your wallet signs every bet, and nothing moves without your
               approval.
             </T>
-            {err ? <Note tone="bad">{err}</Note> : null}
+            {err ? (
+              <Note tone="bad" inline>
+                {err}
+              </Note>
+            ) : null}
             <Plate label={busy ? 'Connecting' : 'Connect wallet'} disabled={busy} onPress={() => run(w.connect)} />
             <T v="small" style={{ textAlign: 'center' }}>
               Once connected, get free test eUSDC and SOL from here.

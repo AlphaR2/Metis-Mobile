@@ -98,7 +98,17 @@ export type DirectorConfig = z.infer<typeof directorConfig>
 
 export const fixtures = z.object({
   mock: z.array(z.object({ id: z.union([z.string(), z.number()]), home: z.string(), away: z.string() }).passthrough()),
-  real: z.array(z.object({ id: z.string(), home: z.string(), away: z.string(), competition: z.string().optional() })),
+  real: z.array(
+    z.object({
+      id: z.string(),
+      home: z.string(),
+      away: z.string(),
+      competition: z.string().optional(),
+      date: z.string().optional(),
+      homeCrest: z.string().optional(),
+      awayCrest: z.string().optional(),
+    }),
+  ),
 })
 export type Fixtures = z.infer<typeof fixtures>
 
@@ -119,12 +129,18 @@ export const match = z.object({
   mode: z.enum(['mock', 'real']),
   home: z.string(),
   away: z.string(),
+  homeCrest: z.string().nullish(),
+  awayCrest: z.string().nullish(),
   market: z.string().nullish(),
   kickoff: z.number(),
   liveEndsAt: z.number(),
   stage: matchStage,
   now: z.number(),
-  played: z.boolean().optional(),
+  // null until the match is played, then { at, home, away, auto } (the director's own record of the score)
+  played: z
+    .object({ at: z.number(), home: z.number(), away: z.number(), auto: z.boolean() })
+    .partial()
+    .nullish(),
   error: z.string().nullish(),
   canPlay: z.boolean(),
   resultAt: z.number().nullish(),

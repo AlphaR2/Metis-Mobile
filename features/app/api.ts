@@ -72,8 +72,8 @@ export const director = {
   fixtures: () => call(DIRECTOR_URL, '/v1/fixtures', fixtures),
   funds: (wallet: string) => call(DIRECTOR_URL, `/v1/wallet/${wallet}`, funds),
   faucet: (wallet: string) => call(DIRECTOR_URL, '/v1/faucet', faucetResult, post({ wallet })),
-  createMatch: (mode: 'mock' | 'real', fixture?: string) =>
-    call(DIRECTOR_URL, '/v1/matches', match, post({ mode, fixture })),
+  createMatch: (mode: 'mock' | 'real', fixture?: string, wallet?: string) =>
+    call(DIRECTOR_URL, '/v1/matches', match, post({ mode, fixture, wallet })),
   match: (id: string) => call(DIRECTOR_URL, `/v1/matches/${encodeURIComponent(id)}`, match),
   play: (id: string, outcome: 'home' | 'draw' | 'away') =>
     call(DIRECTOR_URL, `/v1/matches/${encodeURIComponent(id)}/play`, match, post({ outcome })),

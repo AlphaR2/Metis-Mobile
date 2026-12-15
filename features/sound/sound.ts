@@ -35,7 +35,25 @@ const SOUND_OF: Record<Sfx, keyof typeof FILES | null> = {
   error: null,
 }
 
-/** What each moment does to the hands. */
+/**
+ * What each moment does to the hands. On Android these are the system's own haptics (the same ones its keyboard and
+ * buttons use): the raw vibration patterns below are a few milliseconds long and many Android phones barely play them.
+ */
+const A = Haptics.AndroidHaptics
+const ANDROID_BUZZ: Partial<Record<Sfx | 'light' | 'medium' | 'heavy', Haptics.AndroidHaptics>> = {
+  tap: A.Keyboard_Tap,
+  plant: A.Context_Click,
+  hit: A.Confirm,
+  gold: A.Confirm,
+  miss: A.Reject,
+  start: A.Long_Press,
+  tick: A.Clock_Tick,
+  end: A.Gesture_End,
+  error: A.Reject,
+  light: A.Clock_Tick,
+  medium: A.Context_Click,
+  heavy: A.Long_Press,
+}
 const BUZZ: Partial<Record<Sfx, () => Promise<void>>> = {
   tap: () => Haptics.selectionAsync(),
   plant: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
@@ -125,22 +143,35 @@ export function testSound() {
 export function sfx(name: Sfx) {
   init()
   const prefs = useAudioPrefs.getState()
-  if (prefs.haptics && Platform.OS !== 'web') BUZZ[name]?.().catch(() => {})
+  if (prefs.haptics) haptic(name)
   const file = SOUND_OF[name]
   if (!prefs.sound || !file) return
   const p = player(file)
   if (!p) return
   try {
-    void p.seekTo(0)
-    p.play()
+    // a finished player has to be back at the start before play(), or Android plays nothing: wait for the seek
+    if (p.currentTime > 0) p.seekTo(0).then(() => p.play(), () => p.play())
+    else p.play()
   } catch {
     // audio is best-effort
   }
 }
 
+function haptic(name: Sfx | 'light' | 'medium' | 'heavy') {
+  if (Platform.OS === 'web') return
+  if (Platform.OS === 'android') {
+    const t = ANDROID_BUZZ[name]
+    if (t) Haptics.performAndroidHapticsAsync(t).catch(() => {})
+    return
+  }
+  if (name === 'light' || name === 'medium' || name === 'heavy') return
+  BUZZ[name]?.().catch(() => {})
+}
+
 /** A haptic on its own, for moments with no sound (light touches on the board). */
 export function buzz(style: 'light' | 'medium' | 'heavy' = 'light') {
   if (!useAudioPrefs.getState().haptics || Platform.OS === 'web') return
+  if (Platform.OS === 'android') return haptic(style)
   const s = {
     light: Haptics.ImpactFeedbackStyle.Light,
     medium: Haptics.ImpactFeedbackStyle.Medium,

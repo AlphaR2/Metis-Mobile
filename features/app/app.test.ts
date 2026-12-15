@@ -106,6 +106,34 @@ describe('schemas', () => {
     })
     expect(m.success).toBe(true)
   })
+  // the exact shape director.cjs view() sends: played is null on a new match, an object once played
+  const fresh = {
+    id: 'R176580000012',
+    mode: 'real',
+    home: 'A',
+    away: 'B',
+    market: null,
+    kickoff: 100,
+    liveEndsAt: 400,
+    stage: 'creating',
+    now: 1,
+    played: null,
+    error: null,
+    canPlay: false,
+    autoPlayAt: null,
+    resultAt: 380,
+    oracle: null,
+    marketStatus: null,
+    crowd: [],
+    resultSource: 'football-data.org (a finished real match)',
+  }
+  it('reads a match the director has just created', () => {
+    expect(match.safeParse(fresh).success).toBe(true)
+  })
+  it('reads a played match', () => {
+    const played = { ...fresh, mode: 'mock', stage: 'result', played: { at: 300, home: 2, away: 1, auto: true } }
+    expect(match.safeParse(played).success).toBe(true)
+  })
 })
 
 describe('money', () => {
