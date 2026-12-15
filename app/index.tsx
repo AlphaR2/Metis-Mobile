@@ -4,5 +4,6 @@ import { usePlayer } from '@/features/player/store'
 
 export default function Index() {
   const onboarded = usePlayer((p) => p.onboarded)
-  return <Redirect href={(onboarded ? '/games' : '/welcome') as never} />
+  const startDone = usePlayer((p) => p.startDone)
+  return <Redirect href={(onboarded ? (startDone ? '/games' : '/start') : '/welcome') as never} />
 }

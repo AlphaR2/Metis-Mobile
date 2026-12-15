@@ -3,7 +3,7 @@ import { Alert, Switch, View } from 'react-native'
 import { colors } from '@/theme'
 import { useSigner } from '@/data/signer'
 import { usePlayer } from '@/features/player/store'
-import { useAudioPrefs } from '@/features/sound/sound'
+import { testSound, useAudioPrefs } from '@/features/sound/sound'
 import { Card, Plate, T, goReplace, go } from '@/ui/kit'
 
 export default function Settings() {
@@ -53,6 +53,12 @@ export default function Settings() {
             onValueChange={(v) => audio.set({ haptics: v })}
             trackColor={{ true: colors.pink }}
           />,
+        )}
+        {row(
+          'Test the sound',
+          <T v="small" color={colors.cyan} onPress={testSound}>
+            Play
+          </T>,
         )}
         <T v="label" style={{ marginTop: 6 }}>
           HELP

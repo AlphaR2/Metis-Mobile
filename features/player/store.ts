@@ -96,6 +96,7 @@ export interface PlayerState {
   loginStreak: number
   levelUpQueue: LevelUp[]
   seenTour: boolean
+  startDone: boolean
 
   // actions
   finishStory(): void
@@ -114,6 +115,7 @@ export interface PlayerState {
   topUpPractice(): void
   popLevelUp(): LevelUp | undefined
   markTour(): void
+  finishStart(): void
   resetAll(): void
 }
 
@@ -147,6 +149,7 @@ const initial = {
   loginStreak: 0,
   levelUpQueue: [] as LevelUp[],
   seenTour: false,
+  startDone: false,
 }
 
 export const usePlayer = create<PlayerState>()(
@@ -276,6 +279,7 @@ export const usePlayer = create<PlayerState>()(
           return first
         },
         markTour: () => set({ seenTour: true }),
+        finishStart: () => set({ startDone: true }),
         resetAll: () => set({ ...initial, jobs: freshJobs() }),
       }
     },

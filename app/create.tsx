@@ -128,7 +128,7 @@ export default function Create() {
                 disabled={!valid}
                 onPress={() => {
                   create({ character: c, displayName: name.trim(), username: user })
-                  goReplace('/games')
+                  goReplace('/start')
                 }}
                 style={{ width: 200 }}
               />

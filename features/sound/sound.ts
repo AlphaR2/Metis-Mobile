@@ -47,7 +47,7 @@ const BUZZ: Partial<Record<Sfx, () => Promise<void>>> = {
   end: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
   error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
 }
-const MUSIC_VOLUME = 0.35
+const MUSIC_VOLUME = 0.6
 
 export const useAudioPrefs = create<{
   sound: boolean
@@ -79,20 +79,46 @@ function init() {
   setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {})
 }
 
+function pool(name: keyof typeof FILES) {
+  let p = pools.get(name)
+  if (!p) {
+    const n = name === 'plant' ? 3 : 2
+    p = { players: Array.from({ length: n }, () => createAudioPlayer(FILES[name])), next: 0 }
+    pools.set(name, p)
+  }
+  return p
+}
+
 function player(name: keyof typeof FILES): AudioPlayer | null {
   try {
-    let p = pools.get(name)
-    if (!p) {
-      const n = name === 'plant' ? 3 : 2
-      p = { players: Array.from({ length: n }, () => createAudioPlayer(FILES[name])), next: 0 }
-      pools.set(name, p)
-    }
+    const p = pool(name)
     const x = p.players[p.next]
     p.next = (p.next + 1) % p.players.length
     return x
   } catch {
     return null
   }
+}
+
+/** Load every sound once, when the app opens, so the first plant or hit is not lost to a player still loading. */
+export function warmUp() {
+  if (Platform.OS === 'web') return
+  init()
+  try {
+    for (const name of Object.keys(FILES) as (keyof typeof FILES)[]) pool(name)
+    if (!music) {
+      music = createAudioPlayer(MUSIC)
+      music.loop = true
+      music.volume = 0
+    }
+  } catch {
+    // audio is best-effort
+  }
+}
+
+/** A short sound so a player can check their volume (used on the setup and settings screens). */
+export function testSound() {
+  sfx('hit')
 }
 
 /** Play an effect (and its haptic), if the player has them on. Never throws. */
