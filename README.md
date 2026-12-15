@@ -104,3 +104,4 @@ Tests execute the real `react-native` package rather than a reimplementation, so
 The config file uses the `.mts` extension because this package is CommonJS; a plain `vitest.config.ts` would be loaded as CJS and fail.
 
 > React Native Testing Library v14 requires Node 22.13 or newer.
+# Metis-Mobile
