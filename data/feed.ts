@@ -20,10 +20,10 @@ export interface MockCoin {
 }
 
 export const MOCK_COINS: MockCoin[] = [
-  { id: 'solana', start: 142.18, sigma: 0.00045 },
-  { id: 'bonk', start: 0.0000234, sigma: 0.0008 },
-  { id: 'jupiter-exchange-solana', start: 0.82, sigma: 0.0006 },
-  { id: 'dogwifcoin', start: 1.94, sigma: 0.0009 },
+  { id: 'solana', start: 55.7, sigma: 0.00014 },
+  { id: 'bitcoin', start: 45600, sigma: 0.00016 },
+  { id: 'bonk', start: 0.00000178, sigma: 0.00003 },
+  { id: 'pump-fun', start: 0.00227, sigma: 0.00014 },
 ]
 
 /** Small deterministic PRNG so tests and demos repeat. */

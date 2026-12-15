@@ -1,16 +1,13 @@
-import { dataMode } from './gateway'
 import { MockFeed, type PriceFeed } from './feed'
+import { ServerFeed, digEnabled } from './dig-live'
 
 let feed: PriceFeed | null = null
 
 /**
- * The one price feed for the app. Mock for now. The live CoinGecko feed plugs in here once the API key and
- * the plan's cadence are known (see `_notes`); nothing else changes.
+ * The one price feed for the app. With `EXPO_PUBLIC_DIG_URL` set it follows the Dig server (CoinGecko prices,
+ * proxied so no key ships in the app); without it, a simulated random walk labelled as such.
  */
 export function getFeed(): PriceFeed {
-  if (!feed) {
-    if (dataMode() === 'live') throw new Error('Live price feed is not connected yet.')
-    feed = new MockFeed(Math.floor(Date.now() / 60000))
-  }
+  if (!feed) feed = digEnabled() ? new ServerFeed() : new MockFeed(Math.floor(Date.now() / 60000))
   return feed
 }

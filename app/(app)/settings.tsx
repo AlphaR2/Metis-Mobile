@@ -3,14 +3,13 @@ import { Alert, Switch, View } from 'react-native'
 import { colors } from '@/theme'
 import { useSigner } from '@/data/signer'
 import { usePlayer } from '@/features/player/store'
+import { useAudioPrefs } from '@/features/sound/sound'
 import { Card, Plate, T, goReplace, go } from '@/ui/kit'
-import { useState } from 'react'
 
 export default function Settings() {
   const p = usePlayer()
   const signer = useSigner()
-  const [sound, setSound] = useState(true)
-  const [haptics, setHaptics] = useState(true)
+  const audio = useAudioPrefs()
   const row = (label: string, right: React.ReactNode) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 38 }}>
       <T v="body" style={{ flex: 1 }}>
@@ -31,8 +30,30 @@ export default function Settings() {
             trackColor={{ true: colors.pink }}
           />,
         )}
-        {row('Sound effects', <Switch value={sound} onValueChange={setSound} trackColor={{ true: colors.pink }} />)}
-        {row('Haptics', <Switch value={haptics} onValueChange={setHaptics} trackColor={{ true: colors.pink }} />)}
+        {row(
+          'Sound effects',
+          <Switch
+            value={audio.sound}
+            onValueChange={(v) => audio.set({ sound: v })}
+            trackColor={{ true: colors.pink }}
+          />,
+        )}
+        {row(
+          'Music',
+          <Switch
+            value={audio.music}
+            onValueChange={(v) => audio.set({ music: v })}
+            trackColor={{ true: colors.pink }}
+          />,
+        )}
+        {row(
+          'Haptics',
+          <Switch
+            value={audio.haptics}
+            onValueChange={(v) => audio.set({ haptics: v })}
+            trackColor={{ true: colors.pink }}
+          />,
+        )}
         <T v="label" style={{ marginTop: 6 }}>
           HELP
         </T>

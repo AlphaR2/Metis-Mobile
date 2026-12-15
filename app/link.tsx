@@ -21,13 +21,14 @@ export default function Link() {
       connectWallet(signer.label)
       next()
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'Could not connect. You can try practice mode instead.')
+      console.warn('wallet connect failed', e)
+      setErr('Could not reach the wallet. Try again, or start with practice mode.')
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Cave dim={0.8}>
+    <Cave image dim={0.8}>
       <Page>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Card style={{ width: 420, padding: 20, gap: 10 }}>

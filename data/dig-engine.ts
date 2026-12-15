@@ -2,8 +2,9 @@
  * The Dig game rules, as pure code the mock runs and the backend must match.
  *
  *  - Time is cut into columns of `colSecs` seconds. Price is cut into rows ("bands") of `bandPct` of the anchor price.
- *  - You plant a charge on (column, row) before the column starts. At the end of the column, the average price
- *    over it (time-averaged, so one spike cannot decide it) falls in some row. If it is yours, you win.
+ *  - You plant a charge on (column, row) before the column starts. The moment the cart reaches the column
+ *    (its start edge), the price (averaged over the last ~2 s so one spike cannot decide it) falls in some row.
+ *    If it is yours, you win. The result is instant: you see it as the cart rolls in.
  *  - Payout = 0.95 / probability, where probability comes from a normal model around the current price.
  */
 import type { PriceFeed } from './feed'
@@ -23,6 +24,9 @@ export interface Mine {
   blurb: string
 }
 
+// Tuned from CoinGecko's on-chain trade stream after smoothing (Dec 15 2026, quiet hours, x1.5 headroom); the Dig server (tools/dig-server/rules.cjs) has the
+// same numbers. sigma is the typical move per sqrt-second; a row is about one standard deviation of the move to
+// the nearest plantable column. SOL and BTC trade nearly every second; BONK and PUMP less, so longer columns.
 export const MINES: Mine[] = [
   {
     id: 'sol',
@@ -30,39 +34,39 @@ export const MINES: Mine[] = [
     coinId: 'solana',
     symbol: 'SOL',
     colSecs: 6,
-    bandPct: 0.003,
-    sigma: 0.00045,
+    bandPct: 0.0005,
+    sigma: 0.00014,
     blurb: 'Steady rock, steady finds.',
   },
   {
-    id: 'jup',
-    name: 'Jup Gallery',
-    coinId: 'jupiter-exchange-solana',
-    symbol: 'JUP',
+    id: 'btc',
+    name: 'Bitcoin Bedrock',
+    coinId: 'bitcoin',
+    symbol: 'BTC',
     colSecs: 6,
-    bandPct: 0.0016,
-    sigma: 0.0006,
-    blurb: 'A little wobblier.',
+    bandPct: 0.0006,
+    sigma: 0.00016,
+    blurb: 'Heavy rock, bigger swings.',
   },
   {
     id: 'bonk',
     name: 'Bonk Hollow',
     coinId: 'bonk',
     symbol: 'BONK',
-    colSecs: 6,
-    bandPct: 0.0022,
-    sigma: 0.0008,
-    blurb: 'Loud and jumpy.',
+    colSecs: 15,
+    bandPct: 0.00013,
+    sigma: 0.00003,
+    blurb: 'Quiet for a while, then loud.',
   },
   {
-    id: 'wif',
-    name: 'WIF Caverns',
-    coinId: 'dogwifcoin',
-    symbol: 'WIF',
-    colSecs: 6,
-    bandPct: 0.0024,
-    sigma: 0.0009,
-    blurb: 'Big swings, big finds.',
+    id: 'pump',
+    name: 'Pump Shaft',
+    coinId: 'pump-fun',
+    symbol: 'PUMP',
+    colSecs: 20,
+    bandPct: 0.0007,
+    sigma: 0.00014,
+    blurb: 'Slow seams, sudden veins.',
   },
 ]
 
@@ -83,16 +87,45 @@ export interface Grid {
   band: number
   colSecs: number
   t0: number
+  /** Payout scale for every cell (Gold vein pays for its gold cells this way). Absent means 1. */
+  pay?: number
 }
 
-export function makeGrid(mine: Mine, price: number, nowSecs: number): Grid {
-  return {
+/** Risk level: row height as a multiple of the mine's. Thin rows are harder to hit and pay more. */
+export type Risk = 'safe' | 'normal' | 'wild'
+export const RISKS: Record<Risk, { label: string; band: number; blurb: string }> = {
+  safe: { label: 'Safe', band: 1.6, blurb: 'Thick rows, smaller wins.' },
+  normal: { label: 'Normal', band: 1, blurb: 'The standard dig.' },
+  wild: { label: 'Wild', band: 0.55, blurb: 'Thin rows, big payouts.' },
+}
+
+/**
+ * Gold vein: when a column settles, one of the 2 * GOLD_SPAN + 1 rows around where it landed is gold, chosen by a
+ * seed fixed before play (the server commits to its hash). A hit on the gold cell pays GOLD_BOOST times. Every
+ * multiplier is scaled by GOLD_PAY so the expected payout, and the house edge, stay the same as without it.
+ */
+export const GOLD_SPAN = 3
+export const GOLD_BOOST = 2
+export const GOLD_PAY = (2 * GOLD_SPAN + 1) / (2 * GOLD_SPAN + GOLD_BOOST)
+
+export interface GridOptions {
+  risk?: Risk
+  gold?: boolean
+}
+
+export function makeGrid(mine: Mine, price: number, nowSecs: number, opts: GridOptions = {}): Grid {
+  const g: Grid = {
     anchor: price,
-    band: price * mine.bandPct,
+    band: price * mine.bandPct * RISKS[opts.risk ?? 'normal'].band,
     colSecs: mine.colSecs,
     t0: Math.floor(nowSecs / mine.colSecs) * mine.colSecs,
   }
+  if (opts.gold) g.pay = GOLD_PAY
+  return g
 }
+
+/** The gold row of a column: the landed row plus an offset in [-GOLD_SPAN, GOLD_SPAN] from the seed. */
+export const goldRow = (landedRow: number, offset: number) => landedRow + offset
 
 export const colStart = (g: Grid, col: number) => g.t0 + col * g.colSecs
 export const colOf = (g: Grid, tSecs: number) => Math.floor((tSecs - g.t0) / g.colSecs)
@@ -102,8 +135,8 @@ export const rowLow = (g: Grid, row: number) => g.anchor + row * g.band
 
 /** Chance the column's average price lands in `row`, seen from `price` at `nowSecs`. */
 export function cellProbability(mine: Mine, g: Grid, price: number, nowSecs: number, col: number, row: number): number {
-  const mid = colStart(g, col) + g.colSecs / 2
-  const h = Math.max(mid - nowSecs, 1)
+  const at = colStart(g, col)
+  const h = Math.max(at - nowSecs, 1)
   const sd = Math.max(mine.sigma * price * Math.sqrt(h) * 0.85, g.band * 0.05)
   const lo = rowLow(g, row)
   const p = normCdf((lo + g.band - price) / sd) - normCdf((lo - price) / sd)
@@ -111,8 +144,21 @@ export function cellProbability(mine: Mine, g: Grid, price: number, nowSecs: num
 }
 
 export function cellMultiplier(mine: Mine, g: Grid, price: number, nowSecs: number, col: number, row: number): number {
-  const m = (1 - HOUSE_EDGE) / cellProbability(mine, g, price, nowSecs, col, row)
+  const m = ((1 - HOUSE_EDGE) * (g.pay ?? 1)) / cellProbability(mine, g, price, nowSecs, col, row)
   return Math.min(Math.max(m, 1.02), MAX_MULTIPLIER)
+}
+
+/** The row a column landed in: the average of the samples in [start - 2 s, start + 0.3 s], `fallback` if none. */
+export function settleRow(
+  g: Grid,
+  samples: { t: number; p: number }[],
+  col: number,
+  fallback: number,
+): { avg: number; row: number } {
+  const a = colStart(g, col)
+  const inCol = samples.filter((s) => s.t >= a - 2 && s.t <= a + 0.3)
+  const avg = inCol.length ? inCol.reduce((x, s) => x + s.p, 0) / inCol.length : fallback
+  return { avg, row: rowOf(g, avg) }
 }
 
 export type ChargeState = 'armed' | 'hit' | 'miss'
@@ -131,6 +177,8 @@ export interface Charge {
   tier?: Tier
   /** Rows between the settled average and the charge, for "near miss". */
   missBy?: number
+  /** Gold vein: the charge hit the gold cell (its payout is GOLD_BOOST times). */
+  gold?: boolean
 }
 
 export interface SettleEvent {
@@ -142,6 +190,13 @@ export interface SettleEvent {
 export class DigSession {
   readonly grid: Grid
   charges: Charge[] = []
+  /** Row each settled column landed in. */
+  landed: Record<number, number> = {}
+  /** Gold vein: the gold row of each settled column. */
+  gold: Record<number, number> = {}
+  /** When a timed session stops taking charges (Infinity: untimed). */
+  readonly endsAt: number
+  readonly goldMode: boolean
   /** (tSecs, price) samples for the rail. */
   samples: { t: number; p: number }[] = []
   private seq = 0
@@ -151,9 +206,13 @@ export class DigSession {
     readonly mine: Mine,
     private feed: PriceFeed,
     nowSecs: number,
+    opts: GridOptions & { durationSecs?: number } = {},
   ) {
-    this.grid = makeGrid(mine, feed.price(mine.coinId), nowSecs)
-    this.lastSettledCol = colOf(this.grid, nowSecs) - 1
+    this.grid = makeGrid(mine, feed.price(mine.coinId), nowSecs, opts)
+    this.goldMode = !!opts.gold
+    this.endsAt = opts.durationSecs ? nowSecs + opts.durationSecs : Infinity
+    this.lastSettledCol = colOf(this.grid, nowSecs)
+    this.lastSampleAt = nowSecs
     this.samples.push({ t: nowSecs, p: feed.price(mine.coinId) })
   }
 
@@ -161,14 +220,22 @@ export class DigSession {
     return this.feed.price(this.mine.coinId)
   }
 
-  /** Call every second or so. Returns charges that settled. */
-  tick(nowSecs: number): SettleEvent[] {
-    this.feed.tick(nowSecs * 1000)
-    this.samples.push({ t: nowSecs, p: this.price })
-    if (this.samples.length > 600) this.samples.shift()
+  /** Time of the last price sample. */
+  lastSampleAt = -Infinity
+
+  /**
+   * Call often (a few times a second). Samples the feed about once a second and returns charges that settled.
+   * `settleAt` lets the screen settle on its own (slightly delayed, smooth) clock; it defaults to now.
+   */
+  tick(nowSecs: number, settleAt: number = nowSecs): SettleEvent[] {
+    if (nowSecs - this.lastSampleAt >= 0.95) {
+      this.lastSampleAt = nowSecs
+      this.feed.tick(nowSecs * 1000)
+      this.samples.push({ t: nowSecs, p: this.price })
+      if (this.samples.length > 600) this.samples.shift()
+    }
     const events: SettleEvent[] = []
-    const curCol = colOf(this.grid, nowSecs)
-    while (this.lastSettledCol + 1 < curCol) {
+    while (colStart(this.grid, this.lastSettledCol + 1) <= settleAt) {
       this.lastSettledCol += 1
       events.push(...this.settleColumn(this.lastSettledCol))
     }
@@ -176,11 +243,13 @@ export class DigSession {
   }
 
   private settleColumn(col: number): SettleEvent[] {
-    const a = colStart(this.grid, col)
-    const b = a + this.grid.colSecs
-    const inCol = this.samples.filter((s) => s.t >= a && s.t < b)
-    const avg = inCol.length ? inCol.reduce((x, s) => x + s.p, 0) / inCol.length : this.price
-    const winRow = rowOf(this.grid, avg)
+    const { avg, row: winRow } = settleRow(this.grid, this.samples, col, this.price)
+    this.landed[col] = winRow
+    // Practice has no money at stake, so a local random offset is enough (the server uses a committed seed).
+    const gold = this.goldMode
+      ? goldRow(winRow, Math.floor(Math.random() * (2 * GOLD_SPAN + 1)) - GOLD_SPAN)
+      : undefined
+    if (gold !== undefined) this.gold[col] = gold
     const out: SettleEvent[] = []
     for (const c of this.charges) {
       if (c.col !== col || c.state !== 'armed') continue
@@ -188,7 +257,8 @@ export class DigSession {
       c.missBy = Math.abs(winRow - c.row)
       if (winRow === c.row) {
         c.state = 'hit'
-        c.payout = c.stake * c.multiplier
+        c.gold = gold === c.row
+        c.payout = c.stake * c.multiplier * (c.gold ? GOLD_BOOST : 1)
         c.tier = tierFor(c.multiplier)
       } else c.state = 'miss'
       out.push({ charge: c, hit: c.state === 'hit' })
@@ -201,7 +271,8 @@ export class DigSession {
   }
 
   canPlant(nowSecs: number, col: number): boolean {
-    return colStart(this.grid, col) - nowSecs >= LOCK_SECS
+    const start = colStart(this.grid, col)
+    return start - nowSecs >= LOCK_SECS && start < this.endsAt
   }
 
   /** Plant a charge. The locked multiplier is the one shown at the moment of planting. */

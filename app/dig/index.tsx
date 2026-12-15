@@ -1,11 +1,14 @@
 import { Image } from 'expo-image'
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 
 import { art } from '@/art'
 import { colors } from '@/theme'
 import { MINES } from '@/data/dig-engine'
-import { RiderCart } from '@/features/dig/rider-cart'
+import { PlayModal } from '@/features/dig/play-modal'
 import { useDigUi } from '@/features/dig/ui-store'
+import { sfx } from '@/features/sound/sound'
 import { usePlayer } from '@/features/player/store'
 import { Bar, Card, Cave, Hud, Page, Plate, T, go, goReplace } from '@/ui/kit'
 
@@ -14,8 +17,17 @@ export default function DigWorld() {
   const mineId = useDigUi((s) => s.mineId)
   const mine = MINES.find((m) => m.id === mineId)!
   const done = p.jobs.filter((j) => j.progress >= j.goal).length
+  const [playOpen, setPlayOpen] = useState(false)
+  // Screens that send the player here to start a game (how-to, mines, "dig again") ask for the modal.
+  useFocusEffect(
+    useCallback(() => {
+      if (!useDigUi.getState().wantPlay) return
+      useDigUi.getState().setWantPlay(false)
+      setPlayOpen(true)
+    }, []),
+  )
   return (
-    <Cave dim={0.5}>
+    <Cave image dim={0.5}>
       <Page>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
           <Hud
@@ -29,7 +41,7 @@ export default function DigWorld() {
           </T>
         </View>
         <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1.5, justifyContent: 'center', gap: 8 }}>
+          <View style={{ flex: 1, justifyContent: 'center', gap: 8 }}>
             <T v="body" color="#C8C6E6" style={{ maxWidth: 300 }}>
               Ride a live price down the rail. Plant dynamite where you think it goes. Crack the rock, keep the
               treasure.
@@ -46,26 +58,18 @@ export default function DigWorld() {
                 </T>
               </Hud>
             </View>
-            <Plate label="PLAY" onPress={() => go(p.seenTour ? '/dig/play' : '/dig/how')} style={{ width: 240 }} />
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              {(['practice', 'real'] as const).map((m) => (
-                <Plate
-                  key={m}
-                  label={m === 'practice' ? 'Practice' : 'Real money'}
-                  kind={p.mode === m ? 'pink' : 'ghost'}
-                  onPress={() => p.setMode(m)}
-                  style={{ minHeight: 32, paddingHorizontal: 12 }}
-                />
-              ))}
-            </View>
-            <T v="small" color={colors.pinkLight} onPress={() => go('/dig/mines')}>
-              Choose another mine
-            </T>
+            <Plate
+              label="PLAY"
+              onPress={() => {
+                useDigUi.getState().setLive(null)
+                sfx('tap')
+                if (!p.seenTour) go('/dig/how')
+                else setPlayOpen(true)
+              }}
+              style={{ width: 240 }}
+            />
           </View>
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <RiderCart id={p.equipped.character} width={190} />
-          </View>
-          <View style={{ width: 230, gap: 8 }}>
+          <View style={{ width: 280, gap: 8, justifyContent: 'center' }}>
             <Card>
               <T v="label" color={colors.pinkLight}>
                 DAILY CHEST
@@ -96,6 +100,7 @@ export default function DigWorld() {
           </View>
         </View>
       </Page>
+      <PlayModal visible={playOpen} onClose={() => setPlayOpen(false)} />
     </Cave>
   )
 }

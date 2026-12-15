@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { colors } from '@/theme'
 import { useDigUi } from '@/features/dig/ui-store'
 import { Card, Cave, Page, Plate, T, fmt, go, goReplace } from '@/ui/kit'
+import { openPlay } from '@/features/dig/open-play'
 
 export default function Summary() {
   const s = useDigUi((x) => x.summary)
@@ -23,6 +24,8 @@ export default function Summary() {
     </Card>
   )
   const mins = Math.max(1, Math.round(s.seconds / 60))
+  // A real session's result is what the vault actually paid, not the sum shown on the board.
+  const net = s.real && s.payout != null && s.deposit != null ? s.payout - s.deposit : s.net
   return (
     <Cave dim={0.82}>
       <Page>
@@ -30,9 +33,16 @@ export default function Summary() {
           <T v="label" color={colors.pinkLight}>
             SHIFT REPORT · {s.mine.toUpperCase()} · {s.real ? 'REAL' : 'PRACTICE'}
           </T>
-          <T v="title" color={s.net >= 0 ? colors.cyan : colors.loss}>
-            {s.net >= 0 ? '+' : '-'}${fmt(Math.abs(s.net))}
+          <T v="title" color={net >= 0 ? colors.cyan : colors.loss}>
+            {net >= 0 ? '+' : '-'}${fmt(Math.abs(net))}
           </T>
+          {s.real ? (
+            <T v="small" color={colors.muted}>
+              {s.payout != null
+                ? `Deposited $${fmt(s.deposit ?? 0)} · the vault paid back $${fmt(s.payout)} to your wallet${s.settleSig ? ` · tx ${s.settleSig.slice(0, 8)}…` : ''}`
+                : 'Settling with the vault…'}
+            </T>
+          ) : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {stat('CHARGES', String(s.planted))}
             {stat('FINDS', String(s.finds))}
@@ -42,7 +52,7 @@ export default function Summary() {
             {stat('TIME', `${mins} min`)}
           </View>
           <View style={{ flexDirection: 'row', gap: 10, maxWidth: 520 }}>
-            <Plate label="Dig again" onPress={() => goReplace('/dig/play')} style={{ flex: 1 }} />
+            <Plate label="Dig again" onPress={openPlay} style={{ flex: 1 }} />
             <Plate label="Back to games" kind="ghost" onPress={() => goReplace('/games')} style={{ flex: 1 }} />
             <Plate label="Progress" kind="ghost" onPress={() => go('/progress')} style={{ flex: 1 }} />
           </View>

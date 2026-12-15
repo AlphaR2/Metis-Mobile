@@ -35,7 +35,7 @@ export default function Create() {
   }, [])
   const valid = name.trim().length >= 2 && /^[a-z0-9_]{3,16}$/.test(user)
   return (
-    <Cave dim={0.8}>
+    <Cave image dim={0.8}>
       <Page>
         <View style={{ flex: 1, flexDirection: 'row', gap: 14 }}>
           {kb ? null : (

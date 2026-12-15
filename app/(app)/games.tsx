@@ -3,18 +3,17 @@ import { Pressable, View } from 'react-native'
 
 import { art } from '@/art'
 import { colors } from '@/theme'
+import { SoonIcon } from '@/features/games/soon-icon'
 import { usePlayer } from '@/features/player/store'
-import { RiderCart } from '@/features/dig/rider-cart'
 import { Card, Plate, T, go } from '@/ui/kit'
 
 const SOON = [
-  ['Liftoff', 'Fly a rocket as high as the price climbs.', '🚀'],
-  ['Fights', 'Back a fighter and watch the bout live.', '🥊'],
-  ['Races', 'Pick a runner and share the pot.', '🏁'],
+  ['Liftoff', 'Fly a rocket as high as the price climbs.', colors.cyan],
+  ['Fights', 'Back a fighter and watch the bout live.', colors.pinkLight],
+  ['Races', 'Pick a runner and share the pot.', colors.gold],
 ] as const
 
 export default function Games() {
-  const char = usePlayer((p) => p.equipped.character)
   const jobs = usePlayer((p) => p.jobs)
   const done = jobs.filter((j) => j.progress >= j.goal).length
   const day = usePlayer((p) => p.dailyDay)
@@ -55,13 +54,10 @@ export default function Games() {
               LIVE
             </T>
           </View>
-          <View style={{ position: 'absolute', right: 10, top: 10 }}>
+          <View style={{ position: 'absolute', left: 58, top: 12 }}>
             <T v="small" style={{ fontSize: 10 }}>
               1,284 playing
             </T>
-          </View>
-          <View style={{ position: 'absolute', right: 2, top: 66 }}>
-            <RiderCart id={char} width={110} />
           </View>
           <View style={{ position: 'absolute', left: 12, bottom: 12, right: 12, gap: 4 }}>
             <T v="h1" style={{ fontSize: 26 }}>
@@ -100,9 +96,7 @@ export default function Games() {
                 justifyContent: 'center',
               }}
             >
-              <T v="title" style={{ fontSize: 32 }}>
-                {icon}
-              </T>
+              <SoonIcon kind={name} color={icon} />
             </View>
             <T v="h2" color="#C8C6E6">
               {name}

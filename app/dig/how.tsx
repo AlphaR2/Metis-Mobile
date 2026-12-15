@@ -5,7 +5,8 @@ import { Pressable, View } from 'react-native'
 import { art } from '@/art'
 import { colors } from '@/theme'
 import { usePlayer } from '@/features/player/store'
-import { Cave, Page, Plate, T, goReplace } from '@/ui/kit'
+import { Cave, Page, Plate, T } from '@/ui/kit'
+import { openPlay } from '@/features/dig/open-play'
 
 const STEPS = [
   {
@@ -30,7 +31,7 @@ export default function How() {
   const mark = usePlayer((p) => p.markTour)
   const end = () => {
     mark()
-    goReplace('/dig/play')
+    openPlay()
   }
   const st = STEPS[i]
   return (

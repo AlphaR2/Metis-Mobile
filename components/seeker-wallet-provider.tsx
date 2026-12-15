@@ -36,6 +36,8 @@ export interface SeekerWalletContextValue {
   sendTransactions: (instructions: Instruction[]) => Promise<string>
   /** Sign and send a transaction someone else built (base64-decoded bytes). Returns the base58 signature. */
   signAndSendRaw: (transaction: Uint8Array) => Promise<string>
+  /** Add this wallet's signature to a transaction someone else built and partly signed; returns the bytes, unsent. */
+  signRaw: (transaction: Uint8Array) => Promise<Uint8Array>
   signIn: (payload?: SeekerSignInPayload) => Promise<SeekerSignInResult>
   signMessages: (message: Uint8Array) => Promise<Uint8Array>
 }
@@ -114,6 +116,11 @@ export function SeekerWalletProvider({
         connected()
         const [signature] = await (await seeker()).signAndSendTransactions([transaction])
         return getBase58Decoder().decode(signature)
+      },
+      async signRaw(transaction) {
+        connected()
+        const [signed] = await (await seeker()).signTransactions([transaction])
+        return signed
       },
       async signIn(payload) {
         const client = await seeker()

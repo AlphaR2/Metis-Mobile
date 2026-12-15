@@ -177,7 +177,7 @@ export default function Story() {
   }
   const slide = SLIDES[i]
   return (
-    <Cave dim={0.7}>
+    <Cave image dim={0.7}>
       <Page>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 28 }}>
           <View style={{ flex: 1, alignItems: 'center' }}>

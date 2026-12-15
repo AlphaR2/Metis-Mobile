@@ -40,7 +40,7 @@ export function T({
   onPress?: () => void
 }) {
   return (
-    <Text {...rest} style={[{ color: colors.text }, V[v], color ? { color } : null, style]}>
+    <Text {...rest} maxFontSizeMultiplier={1} style={[{ color: colors.text }, V[v], color ? { color } : null, style]}>
       {children}
     </Text>
   )
@@ -80,7 +80,10 @@ export function Plate({
       ]}
     >
       {icon}
-      <Text style={{ fontFamily: fonts.display, fontSize: 15, color: pink ? colors.onPink : colors.text }}>
+      <Text
+        maxFontSizeMultiplier={1}
+        style={{ fontFamily: fonts.display, fontSize: 15, color: pink ? colors.onPink : colors.text }}
+      >
         {label}
       </Text>
     </Pressable>
@@ -116,7 +119,11 @@ export function Bar({ value, color = colors.cyan, height = 6 }: { value: number;
 }
 
 export function Chip({ children, color = colors.cyan }: { children: ReactNode; color?: string }) {
-  return <Text style={{ fontFamily: fonts.display, fontSize: 10, letterSpacing: 1.2, color }}>{children}</Text>
+  return (
+    <Text maxFontSizeMultiplier={1} style={{ fontFamily: fonts.display, fontSize: 10, letterSpacing: 1.2, color }}>
+      {children}
+    </Text>
+  )
 }
 
 export function Face({ id, size = 36, ring = colors.pink }: { id: CharacterId; size?: number; ring?: string }) {
@@ -153,17 +160,24 @@ export function Gold({ size = 16 }: { size?: number }) {
 /** Cave backdrop with a dark wash. */
 export function Cave({
   dim = 0.82,
+  image = false,
   children,
   style,
 }: {
   dim?: number
+  /** Cave artwork behind the screen. Only splash and hero screens use it; the rest are a flat colour. */
+  image?: boolean
   children?: ReactNode
   style?: StyleProp<ViewStyle>
 }) {
   return (
     <View style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
-      <Image source={art.bg} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(10,7,20,${dim})` }]} pointerEvents="none" />
+      {image ? (
+        <>
+          <Image source={art.bg} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgba(10,7,20,${dim})` }]} pointerEvents="none" />
+        </>
+      ) : null}
       {children}
     </View>
   )
@@ -203,7 +217,12 @@ export function TopBar({ back }: { back?: boolean }) {
               onPress={() => goReplace(href)}
               style={[s.tab, on && { backgroundColor: colors.pink }]}
             >
-              <Text style={{ fontFamily: fonts.bold, fontSize: 12, color: on ? '#fff' : colors.muted }}>{name}</Text>
+              <Text
+                maxFontSizeMultiplier={1}
+                style={{ fontFamily: fonts.bold, fontSize: 12, color: on ? '#fff' : colors.muted }}
+              >
+                {name}
+              </Text>
             </Pressable>
           )
         })}

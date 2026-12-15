@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { DigSession, MINES, cellMultiplier, makeGrid, normCdf, rowOf } from './dig-engine'
+import {
+  DigSession,
+  GOLD_BOOST,
+  GOLD_PAY,
+  GOLD_SPAN,
+  MINES,
+  cellMultiplier,
+  makeGrid,
+  normCdf,
+  rowOf,
+  settleRow,
+} from './dig-engine'
 import { MockFeed } from './feed'
 
 const sol = MINES[0]
@@ -19,7 +30,7 @@ describe('dig engine', () => {
     expect(near).toBeGreaterThan(1)
   })
 
-  it('settles a charge when its column ends, and only pays a hit', () => {
+  it('settles a charge the moment the cart reaches its column, and only pays a hit', () => {
     const feed = new MockFeed(3)
     const s = new DigSession(sol, feed, 1000)
     const c = s.plant(1000, 2, 0, 1, false)!
@@ -37,5 +48,55 @@ describe('dig engine', () => {
     expect(s.plant(1000 + sol.colSecs * 0 + 5, 0, 0, 1, false)).toBeNull()
     expect(s.plant(1000, 3, 1, 1, false)).not.toBeNull()
     expect(s.plant(1000, 3, 1, 1, false)).toBeNull()
+  })
+})
+
+// The Dig server (metis-engine/tools/dig-server/rules.cjs) pins the same numbers in rules.test.cjs.
+// If this fails, the screen and the server would disagree about prices or results: change both together.
+describe('rules shared with the Dig server', () => {
+  // A fixed mine for the vectors, so retuning the real mines doesn't move them.
+  const mine = { ...MINES[0], id: 'vector', colSecs: 6, bandPct: 0.003, sigma: 0.00045 }
+  const g = makeGrid(mine, 142.18, 1000003)
+
+  it('builds the same grid', () => {
+    expect(g).toEqual({ anchor: 142.18, band: 0.42654000000000003, colSecs: 6, t0: 1000002 })
+  })
+
+  it('prices cells the same', () => {
+    const want: [number, number, number][] = [
+      [0, 0, 1.02],
+      [1, 0, 1.1162135583217434],
+      [1, 1, 6.416401856166898],
+      [2, -1, 33.44990039253868],
+      [3, 2, 99],
+      [5, -3, 99],
+    ]
+    for (const [c, r, m] of want) expect(cellMultiplier(mine, g, 142.5, 1000004.5, c, r)).toBeCloseTo(m, 10)
+  })
+
+  it('settles a column the same', () => {
+    const s = [
+      { t: g.t0 + 12 - 2.5, p: 142.0 },
+      { t: g.t0 + 12 - 1.5, p: 142.3 },
+      { t: g.t0 + 12 - 0.5, p: 142.9 },
+      { t: g.t0 + 12 + 0.2, p: 143.1 },
+      { t: g.t0 + 12 + 0.9, p: 150 },
+    ]
+    const r = settleRow(g, s, 2, 0)
+    expect(r.row).toBe(1)
+    expect(r.avg).toBeCloseTo(142.76666666666668, 10)
+  })
+
+  it('prices risk levels and gold vein the same', () => {
+    const w = makeGrid(mine, 142.18, 1000003, { risk: 'wild', gold: true })
+    expect(w).toEqual({ anchor: 142.18, band: 0.23459700000000003, colSecs: 6, t0: 1000002, pay: 0.875 })
+    const want: [number, number, number][] = [
+      [1, 0, 4.1500016822067005],
+      [2, 1, 1.6390827948185027],
+      [3, -2, 99],
+    ]
+    for (const [c, r, m] of want) expect(cellMultiplier(mine, w, 142.5, 1000004.5, c, r)).toBeCloseTo(m, 10)
+    expect(makeGrid(mine, 142.18, 1000003, { risk: 'safe' }).band).toBeCloseTo(0.6824640000000001, 12)
+    expect((GOLD_PAY * (2 * GOLD_SPAN + GOLD_BOOST)) / (2 * GOLD_SPAN + 1)).toBeCloseTo(1, 12)
   })
 })

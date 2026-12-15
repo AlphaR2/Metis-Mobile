@@ -6,6 +6,7 @@ import { useDigUi } from '@/features/dig/ui-store'
 import { usePlayer } from '@/features/player/store'
 import { getFeed } from '@/data'
 import { Cave, Hud, Page, Plate, T, fmt, goReplace } from '@/ui/kit'
+import { openPlay } from '@/features/dig/open-play'
 
 export default function Mines() {
   const { mineId, setMine } = useDigUi()
@@ -59,11 +60,7 @@ export default function Mines() {
             )
           })}
         </View>
-        <Plate
-          label="Dig here"
-          onPress={() => goReplace('/dig/play')}
-          style={{ marginTop: 8, alignSelf: 'center', width: 260 }}
-        />
+        <Plate label="Dig here" onPress={openPlay} style={{ marginTop: 8, alignSelf: 'center', width: 260 }} />
       </Page>
     </Cave>
   )
