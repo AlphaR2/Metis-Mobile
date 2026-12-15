@@ -13,11 +13,15 @@ export default function Vault() {
   const vault = usePlayer((p) => p.vault)
   const count = (t: keyof typeof IMG) => vault.filter((f) => f.tier === t).length
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-      <View style={{ width: 230, gap: 8 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={{ gap: 8 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(Object.keys(IMG) as (keyof typeof IMG)[]).map((t) => (
-            <Card key={t} style={{ width: 111, alignItems: 'center', paddingVertical: 8 }}>
+            <Card key={t} style={{ flexBasis: '40%', flexGrow: 1, alignItems: 'center', paddingVertical: 12 }}>
               <Image source={IMG[t]} style={{ width: 40, height: 40 }} contentFit="contain" />
               <T v="num">{count(t)}</T>
               <T v="label">{TIERS[t].label.toUpperCase()}</T>
@@ -26,11 +30,11 @@ export default function Vault() {
         </View>
         <T v="small">Every find is kept with a link to its transaction on Solana.</T>
       </View>
-      <Card style={{ flex: 1 }}>
+      <Card>
         <T v="label" style={{ marginBottom: 6 }}>
           ALL FINDS
         </T>
-        <ScrollView>
+        <View>
           {vault.length === 0 ? (
             <T v="small">Nothing here yet.</T>
           ) : (
@@ -57,8 +61,8 @@ export default function Vault() {
               </View>
             ))
           )}
-        </ScrollView>
+        </View>
       </Card>
-    </View>
+    </ScrollView>
   )
 }

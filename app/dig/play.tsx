@@ -13,6 +13,8 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { getFeed } from '@/data'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+
 import { DigSession, GOLD_BOOST, MINES, RISKS, type Mine } from '@/data/dig-engine'
 import { LiveDig, digEnabled } from '@/data/dig-live'
 import type { PriceFeed } from '@/data/feed'
@@ -27,6 +29,8 @@ import { Bar, Plate, T, fmt, goReplace } from '@/ui/kit'
 
 const TOP = 52
 const BOTTOM = 58
+const TOP_P = 104
+const BOTTOM_P = 150
 const STAKES = [1, 2, 5, 10]
 const SHAPES = {
   single: { label: 'Single', cells: [[0, 0]] },
@@ -108,6 +112,7 @@ function Game({ session, mine, feed }: { session: DigSession | LiveDig; mine: Mi
   // The session objects change in place on every tick; the compiler must not cache what is read from them.
   'use no memo'
   const win = useWindowDimensions()
+  const inset = useSafeAreaInsets()
   const [box, setBox] = useState<{ w: number; h: number } | null>(null)
   // Browser preview can report a zero-size window at first render; fall back to the DOM size.
   const W = box?.w || win.width || (typeof window !== 'undefined' ? window.innerWidth : 0)
@@ -322,6 +327,10 @@ function Game({ session, mine, feed }: { session: DigSession | LiveDig; mine: Mi
   const settling = !!live && (live.ending || left === 0)
   const risk = live ? live.risk : (practiceRisk ?? 'normal')
   const goldOn = live ? live.goldMode : !!practiceSession?.goldMode
+  // Held upright: two rows of chips on top, the stake and shape controls stacked at the bottom.
+  const portrait = H > W
+  const top = portrait ? TOP_P + inset.top : TOP
+  const bottom = portrait ? BOTTOM_P + inset.bottom : BOTTOM
 
   return (
     <View
@@ -337,8 +346,8 @@ function Game({ session, mine, feed }: { session: DigSession | LiveDig; mine: Mi
             session={session}
             width={W}
             height={H}
-            top={TOP}
-            bottom={BOTTOM}
+            top={top}
+            bottom={bottom}
             version={version}
             effects={effects}
             onCell={plant}
@@ -351,129 +360,277 @@ function Game({ session, mine, feed }: { session: DigSession | LiveDig; mine: Mi
       />
 
       {/* top HUD */}
-      <View style={s.topRow} pointerEvents="box-none">
-        {live ? null : (
-          <Pressable onPress={() => setPaused(true)} style={[s.chip, s.iconChip]}>
-            <View style={s.pauseBar} />
-            <View style={s.pauseBar} />
-          </Pressable>
-        )}
-        <View style={[s.chip, { borderColor: 'rgba(0,247,255,0.45)' }]}>
-          <View style={s.coinDot}>
-            <T v="label" color="#04121A" style={{ fontSize: 9 }}>
-              {mine.symbol.slice(0, 1)}
+      {portrait ? (
+        <View style={[s.topCol, { top: 8 + inset.top }]} pointerEvents="box-none">
+          <View style={s.hudRow} pointerEvents="box-none">
+            {live ? null : (
+              <Pressable onPress={() => setPaused(true)} style={[s.chip, s.iconChip]}>
+                <View style={s.pauseBar} />
+                <View style={s.pauseBar} />
+              </Pressable>
+            )}
+            <View style={[s.chip, { borderColor: 'rgba(0,247,255,0.45)' }]}>
+              <View style={s.coinDot}>
+                <T v="label" color="#04121A" style={{ fontSize: 9 }}>
+                  {mine.symbol.slice(0, 1)}
+                </T>
+              </View>
+              <T v="h2" style={{ fontSize: 14 }}>
+                {mine.symbol}
+              </T>
+              <T v="num" style={{ fontSize: 14 }}>
+                ${price >= 1 ? fmt(price) : price.toPrecision(3)}
+              </T>
+              <View style={[s.pill, { backgroundColor: up ? 'rgba(0,247,255,0.16)' : 'rgba(255,59,59,0.18)' }]}>
+                <T v="num" style={{ fontSize: 11 }} color={up ? colors.cyan : colors.loss}>
+                  {up ? '▲' : '▼'} {Math.abs(move * 100).toFixed(2)}%
+                </T>
+              </View>
+            </View>
+            <View style={{ flex: 1 }} />
+            <View style={[s.chip, s.balance]}>
+              <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
+                {live ? 'IN PLAY' : 'PLAY'}
+              </T>
+              <T v="num" style={{ fontSize: 16 }}>
+                {balance}
+              </T>
+            </View>
+          </View>
+          <View style={s.hudRow} pointerEvents="box-none">
+            <View style={[s.chip, { borderColor: live ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
+              <T v="label" color={live ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
+                {live ? (digEnabled() ? 'REAL · DEVNET' : 'DEMO VAULT') : 'PRACTICE'}
+              </T>
+            </View>
+            {timed ? (
+              <View
+                style={[
+                  s.chip,
+                  { borderColor: left <= 10 ? colors.loss : 'rgba(255,201,58,0.6)' },
+                  left <= 10 && { backgroundColor: 'rgba(255,59,59,0.16)' },
+                ]}
+              >
+                <T v="num" style={{ fontSize: 15 }} color={left <= 10 ? colors.loss : colors.gold}>
+                  {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+                </T>
+              </View>
+            ) : null}
+            {risk !== 'normal' ? (
+              <View style={[s.chip, { borderColor: risk === 'wild' ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
+                <T v="label" color={risk === 'wild' ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
+                  {RISKS[risk].label.toUpperCase()}
+                </T>
+              </View>
+            ) : null}
+            {goldOn ? (
+              <View style={[s.chip, { borderColor: colors.gold, backgroundColor: 'rgba(255,201,58,0.12)' }]}>
+                <T v="label" color={colors.gold} style={{ fontSize: 10 }}>
+                  GOLD VEIN
+                </T>
+              </View>
+            ) : null}
+            {feed.simulated ? (
+              <T v="label" color="rgba(232,255,254,0.4)" style={{ fontSize: 9 }}>
+                SIMULATED PRICES
+              </T>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <View style={s.topRow} pointerEvents="box-none">
+          {live ? null : (
+            <Pressable onPress={() => setPaused(true)} style={[s.chip, s.iconChip]}>
+              <View style={s.pauseBar} />
+              <View style={s.pauseBar} />
+            </Pressable>
+          )}
+          <View style={[s.chip, { borderColor: 'rgba(0,247,255,0.45)' }]}>
+            <View style={s.coinDot}>
+              <T v="label" color="#04121A" style={{ fontSize: 9 }}>
+                {mine.symbol.slice(0, 1)}
+              </T>
+            </View>
+            <T v="h2" style={{ fontSize: 14 }}>
+              {mine.symbol}
+            </T>
+            <T v="num" style={{ fontSize: 14 }}>
+              ${price >= 1 ? fmt(price) : price.toPrecision(3)}
+            </T>
+            <View style={[s.pill, { backgroundColor: up ? 'rgba(0,247,255,0.16)' : 'rgba(255,59,59,0.18)' }]}>
+              <T v="num" style={{ fontSize: 11 }} color={up ? colors.cyan : colors.loss}>
+                {up ? '▲' : '▼'} {Math.abs(move * 100).toFixed(2)}%
+              </T>
+            </View>
+          </View>
+          <View style={[s.chip, { borderColor: live ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
+            <T v="label" color={live ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
+              {live ? (digEnabled() ? 'REAL · DEVNET' : 'DEMO VAULT') : 'PRACTICE'}
             </T>
           </View>
-          <T v="h2" style={{ fontSize: 14 }}>
-            {mine.symbol}
-          </T>
-          <T v="num" style={{ fontSize: 14 }}>
-            ${price >= 1 ? fmt(price) : price.toPrecision(3)}
-          </T>
-          <View style={[s.pill, { backgroundColor: up ? 'rgba(0,247,255,0.16)' : 'rgba(255,59,59,0.18)' }]}>
-            <T v="num" style={{ fontSize: 11 }} color={up ? colors.cyan : colors.loss}>
-              {up ? '▲' : '▼'} {Math.abs(move * 100).toFixed(2)}%
+          {timed ? (
+            <View
+              style={[
+                s.chip,
+                { borderColor: left <= 10 ? colors.loss : 'rgba(255,201,58,0.6)' },
+                left <= 10 && { backgroundColor: 'rgba(255,59,59,0.16)' },
+              ]}
+            >
+              <T v="num" style={{ fontSize: 15 }} color={left <= 10 ? colors.loss : colors.gold}>
+                {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+              </T>
+            </View>
+          ) : null}
+          {risk !== 'normal' ? (
+            <View style={[s.chip, { borderColor: risk === 'wild' ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
+              <T v="label" color={risk === 'wild' ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
+                {RISKS[risk].label.toUpperCase()}
+              </T>
+            </View>
+          ) : null}
+          {goldOn ? (
+            <View style={[s.chip, { borderColor: colors.gold, backgroundColor: 'rgba(255,201,58,0.12)' }]}>
+              <T v="label" color={colors.gold} style={{ fontSize: 10 }}>
+                GOLD VEIN
+              </T>
+            </View>
+          ) : null}
+          {feed.simulated ? (
+            <T v="label" color="rgba(232,255,254,0.4)" style={{ fontSize: 9 }}>
+              SIMULATED PRICES
+            </T>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          <View style={[s.chip, s.balance]}>
+            <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
+              {live ? 'IN PLAY' : 'PLAY'}
+            </T>
+            <T v="num" style={{ fontSize: 16 }}>
+              {balance}
             </T>
           </View>
         </View>
-        <View style={[s.chip, { borderColor: live ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
-          <T v="label" color={live ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
-            {live ? (digEnabled() ? 'REAL · DEVNET' : 'DEMO VAULT') : 'PRACTICE'}
-          </T>
-        </View>
-        {timed ? (
-          <View
-            style={[
-              s.chip,
-              { borderColor: left <= 10 ? colors.loss : 'rgba(255,201,58,0.6)' },
-              left <= 10 && { backgroundColor: 'rgba(255,59,59,0.16)' },
-            ]}
-          >
-            <T v="num" style={{ fontSize: 15 }} color={left <= 10 ? colors.loss : colors.gold}>
-              {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
-            </T>
-          </View>
-        ) : null}
-        {risk !== 'normal' ? (
-          <View style={[s.chip, { borderColor: risk === 'wild' ? colors.pink : 'rgba(0,247,255,0.35)' }]}>
-            <T v="label" color={risk === 'wild' ? colors.pinkLight : colors.cyan} style={{ fontSize: 10 }}>
-              {RISKS[risk].label.toUpperCase()}
-            </T>
-          </View>
-        ) : null}
-        {goldOn ? (
-          <View style={[s.chip, { borderColor: colors.gold, backgroundColor: 'rgba(255,201,58,0.12)' }]}>
-            <T v="label" color={colors.gold} style={{ fontSize: 10 }}>
-              GOLD VEIN
-            </T>
-          </View>
-        ) : null}
-        {feed.simulated ? (
-          <T v="label" color="rgba(232,255,254,0.4)" style={{ fontSize: 9 }}>
-            SIMULATED PRICES
-          </T>
-        ) : null}
-        <View style={{ flex: 1 }} />
-        <View style={[s.chip, s.balance]}>
-          <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
-            {live ? 'IN PLAY' : 'PLAY'}
-          </T>
-          <T v="num" style={{ fontSize: 16 }}>
-            {balance}
-          </T>
-        </View>
-      </View>
+      )}
 
       {/* bottom HUD */}
-      <View style={s.bottomRow} pointerEvents="box-none">
-        <View style={s.group}>
-          <T v="label" color="rgba(232,255,254,0.5)" style={{ fontSize: 9, marginRight: 4 }}>
-            STAKE
-          </T>
-          {STAKES.map((n) => (
-            <Pressable key={n} onPress={() => player.setStake(n)} style={[s.seg, player.stake === n && s.segOnPink]}>
-              <T v="num" style={{ fontSize: 13 }} color={player.stake === n ? '#fff' : 'rgba(232,255,254,0.7)'}>
-                ${n}
+      {portrait ? (
+        <View style={[s.bottomCol, { bottom: 10 + inset.bottom }]} pointerEvents="box-none">
+          <View style={s.hudRow} pointerEvents="box-none">
+            <View style={[s.group, { flex: 1, justifyContent: 'space-between' }]}>
+              <T v="label" color="rgba(232,255,254,0.5)" style={{ fontSize: 9, marginRight: 4 }}>
+                STAKE
+              </T>
+              {STAKES.map((n) => (
+                <Pressable
+                  key={n}
+                  onPress={() => player.setStake(n)}
+                  style={[s.seg, player.stake === n && s.segOnPink]}
+                >
+                  <T v="num" style={{ fontSize: 13 }} color={player.stake === n ? '#fff' : 'rgba(232,255,254,0.7)'}>
+                    ${n}
+                  </T>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={s.hudRow} pointerEvents="box-none">
+            <View style={[s.group, { flex: 1, justifyContent: 'space-between' }]}>
+              {(Object.keys(SHAPES) as ShapeId[]).map((id) => (
+                <Pressable key={id} onPress={() => setShape(id)} style={[s.seg, shape === id && s.segOnCyan]}>
+                  <T v="h2" style={{ fontSize: 12 }} color={shape === id ? '#04121A' : 'rgba(232,255,254,0.7)'}>
+                    {SHAPES[id].label}
+                  </T>
+                </Pressable>
+              ))}
+            </View>
+            {!live && player.freeCharges > 0 ? (
+              <View style={[s.group, { borderColor: 'rgba(255,201,58,0.6)' }]}>
+                <T v="num" style={{ fontSize: 12 }} color={colors.gold}>
+                  {player.freeCharges} FREE
+                </T>
+              </View>
+            ) : null}
+            {live ? (
+              <Pressable
+                onPress={endShift}
+                disabled={settling}
+                style={[s.group, s.cashOut, settling && { opacity: 0.5 }]}
+              >
+                <T v="h2" style={{ fontSize: 13 }} color="#04121A">
+                  {settling ? 'SETTLING…' : 'CASH OUT'}
+                </T>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={s.hudRow} pointerEvents="box-none">
+            <View style={[s.group, { flex: 1 }]}>
+              <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
+                STREAK
+              </T>
+              <View style={{ flex: 1 }}>
+                <Bar value={Math.min(player.streak, 5) / 5} color={colors.pink} height={8} />
+              </View>
+              <T v="num" style={{ fontSize: 12 }}>
+                {Math.min(player.streak, 5)}/5
+              </T>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <View style={s.bottomRow} pointerEvents="box-none">
+          <View style={s.group}>
+            <T v="label" color="rgba(232,255,254,0.5)" style={{ fontSize: 9, marginRight: 4 }}>
+              STAKE
+            </T>
+            {STAKES.map((n) => (
+              <Pressable key={n} onPress={() => player.setStake(n)} style={[s.seg, player.stake === n && s.segOnPink]}>
+                <T v="num" style={{ fontSize: 13 }} color={player.stake === n ? '#fff' : 'rgba(232,255,254,0.7)'}>
+                  ${n}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.group}>
+            {(Object.keys(SHAPES) as ShapeId[]).map((id) => (
+              <Pressable key={id} onPress={() => setShape(id)} style={[s.seg, shape === id && s.segOnCyan]}>
+                <T v="h2" style={{ fontSize: 12 }} color={shape === id ? '#04121A' : 'rgba(232,255,254,0.7)'}>
+                  {SHAPES[id].label}
+                </T>
+              </Pressable>
+            ))}
+          </View>
+          {!live && player.freeCharges > 0 ? (
+            <View style={[s.group, { borderColor: 'rgba(255,201,58,0.6)' }]}>
+              <T v="num" style={{ fontSize: 12 }} color={colors.gold}>
+                {player.freeCharges} FREE
+              </T>
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          {live ? (
+            <Pressable
+              onPress={endShift}
+              disabled={settling}
+              style={[s.group, s.cashOut, settling && { opacity: 0.5 }]}
+            >
+              <T v="h2" style={{ fontSize: 13 }} color="#04121A">
+                {settling ? 'SETTLING…' : 'CASH OUT'}
               </T>
             </Pressable>
-          ))}
-        </View>
-        <View style={s.group}>
-          {(Object.keys(SHAPES) as ShapeId[]).map((id) => (
-            <Pressable key={id} onPress={() => setShape(id)} style={[s.seg, shape === id && s.segOnCyan]}>
-              <T v="h2" style={{ fontSize: 12 }} color={shape === id ? '#04121A' : 'rgba(232,255,254,0.7)'}>
-                {SHAPES[id].label}
-              </T>
-            </Pressable>
-          ))}
-        </View>
-        {!live && player.freeCharges > 0 ? (
-          <View style={[s.group, { borderColor: 'rgba(255,201,58,0.6)' }]}>
-            <T v="num" style={{ fontSize: 12 }} color={colors.gold}>
-              {player.freeCharges} FREE
+          ) : null}
+          <View style={[s.group, { width: 170 }]}>
+            <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
+              STREAK
+            </T>
+            <View style={{ flex: 1 }}>
+              <Bar value={Math.min(player.streak, 5) / 5} color={colors.pink} height={8} />
+            </View>
+            <T v="num" style={{ fontSize: 12 }}>
+              {Math.min(player.streak, 5)}/5
             </T>
           </View>
-        ) : null}
-        <View style={{ flex: 1 }} />
-        {live ? (
-          <Pressable onPress={endShift} disabled={settling} style={[s.group, s.cashOut, settling && { opacity: 0.5 }]}>
-            <T v="h2" style={{ fontSize: 13 }} color="#04121A">
-              {settling ? 'SETTLING…' : 'CASH OUT'}
-            </T>
-          </Pressable>
-        ) : null}
-        <View style={[s.group, { width: 170 }]}>
-          <T v="label" color={colors.pinkLight} style={{ fontSize: 9 }}>
-            STREAK
-          </T>
-          <View style={{ flex: 1 }}>
-            <Bar value={Math.min(player.streak, 5) / 5} color={colors.pink} height={8} />
-          </View>
-          <T v="num" style={{ fontSize: 12 }}>
-            {Math.min(player.streak, 5)}/5
-          </T>
         </View>
-      </View>
+      )}
 
       {toast ? (
         <Animated.View
@@ -537,6 +694,9 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
+  topCol: { position: 'absolute', left: 10, right: 10, top: 8, gap: 8 },
+  bottomCol: { position: 'absolute', left: 10, right: 10, bottom: 10, gap: 8 },
+  hudRow: { height: 42, flexDirection: 'row', alignItems: 'center', gap: 8 },
   bottomRow: {
     position: 'absolute',
     left: 10,

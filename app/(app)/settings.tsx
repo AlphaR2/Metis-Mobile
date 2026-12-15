@@ -1,15 +1,16 @@
-import { Alert, Switch, View } from 'react-native'
+import { Alert, ScrollView, Switch, View } from 'react-native'
 
 import { colors } from '@/theme'
 import { useSigner } from '@/data/signer'
 import { usePlayer } from '@/features/player/store'
 import { testSound, useAudioPrefs } from '@/features/sound/sound'
-import { Card, Plate, T, goReplace, go } from '@/ui/kit'
+import { Card, Plate, T, goReplace, go, useIsPortrait } from '@/ui/kit'
 
 export default function Settings() {
   const p = usePlayer()
   const signer = useSigner()
   const audio = useAudioPrefs()
+  const portrait = useIsPortrait()
   const row = (label: string, right: React.ReactNode) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 38 }}>
       <T v="body" style={{ flex: 1 }}>
@@ -19,15 +20,15 @@ export default function Settings() {
     </View>
   )
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-      <Card style={{ flex: 1 }}>
+    <Wrap portrait={portrait}>
+      <Card style={{ flex: portrait ? undefined : 1 }}>
         <T v="label">PLAY</T>
         {row(
           'Real money mode (devnet test USDC)',
           <Switch
             value={p.mode === 'real'}
             onValueChange={(v) => p.setMode(v ? 'real' : 'practice')}
-            trackColor={{ true: colors.pink }}
+            trackColor={{ true: colors.cyan }}
           />,
         )}
         {row(
@@ -35,7 +36,7 @@ export default function Settings() {
           <Switch
             value={audio.sound}
             onValueChange={(v) => audio.set({ sound: v })}
-            trackColor={{ true: colors.pink }}
+            trackColor={{ true: colors.cyan }}
           />,
         )}
         {row(
@@ -43,7 +44,7 @@ export default function Settings() {
           <Switch
             value={audio.music}
             onValueChange={(v) => audio.set({ music: v })}
-            trackColor={{ true: colors.pink }}
+            trackColor={{ true: colors.cyan }}
           />,
         )}
         {row(
@@ -51,7 +52,7 @@ export default function Settings() {
           <Switch
             value={audio.haptics}
             onValueChange={(v) => audio.set({ haptics: v })}
-            trackColor={{ true: colors.pink }}
+            trackColor={{ true: colors.cyan }}
           />,
         )}
         {row(
@@ -76,7 +77,7 @@ export default function Settings() {
           </T>,
         )}
       </Card>
-      <Card style={{ flex: 1, gap: 8 }}>
+      <Card style={{ flex: portrait ? undefined : 1, gap: 8 }}>
         <T v="label">ACCOUNT</T>
         <T v="body">
           {p.walletName ?? 'No wallet'}
@@ -94,15 +95,26 @@ export default function Settings() {
                 style: 'destructive',
                 onPress: () => {
                   p.resetAll()
-                  goReplace('/welcome')
+                  goReplace('/')
                 },
               },
             ])
           }
           style={{ minHeight: 38 }}
         />
-        <T v="small">Metis 1.0 · devnet build · prices are simulated until the live feed is connected.</T>
+        <T v="small">Metis 1.0 · devnet build · Solana devnet test money only.</T>
       </Card>
-    </View>
+    </Wrap>
+  )
+}
+
+/** Two columns in landscape; one scrolling column in portrait. */
+function Wrap({ portrait, children }: { portrait: boolean; children: React.ReactNode }) {
+  return portrait ? (
+    <ScrollView contentContainerStyle={{ gap: 8, paddingBottom: 16 }} showsVerticalScrollIndicator={false}>
+      {children}
+    </ScrollView>
+  ) : (
+    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>{children}</View>
   )
 }

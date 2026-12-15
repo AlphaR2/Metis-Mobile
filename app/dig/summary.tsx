@@ -16,7 +16,7 @@ export default function Summary() {
       </Cave>
     )
   const stat = (l: string, v: string, c?: string) => (
-    <Card style={{ flex: 1 }}>
+    <Card style={{ width: '31%', flexGrow: 1 }}>
       <T v="label">{l}</T>
       <T v="h1" color={c} style={{ fontSize: 22 }}>
         {v}
@@ -27,7 +27,7 @@ export default function Summary() {
   // A real session's result is what the vault actually paid, not the sum shown on the board.
   const net = s.real && s.payout != null && s.deposit != null ? s.payout - s.deposit : s.net
   return (
-    <Cave dim={0.82}>
+    <Cave>
       <Page>
         <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
           <T v="label" color={colors.pinkLight}>
@@ -43,7 +43,7 @@ export default function Summary() {
                 : 'Settling with the vault…'}
             </T>
           ) : null}
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {stat('CHARGES', String(s.planted))}
             {stat('FINDS', String(s.finds))}
             {stat('BEST FIND', s.best ?? 'none')}
@@ -51,10 +51,12 @@ export default function Summary() {
             {stat('GOLD', `+${s.gold}`, colors.gold)}
             {stat('TIME', `${mins} min`)}
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, maxWidth: 520 }}>
-            <Plate label="Dig again" onPress={openPlay} style={{ flex: 1 }} />
-            <Plate label="Back to games" kind="ghost" onPress={() => goReplace('/games')} style={{ flex: 1 }} />
-            <Plate label="Progress" kind="ghost" onPress={() => go('/progress')} style={{ flex: 1 }} />
+          <View style={{ gap: 10, marginTop: 8 }}>
+            <Plate label="Dig again" onPress={openPlay} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Plate label="Back to games" kind="ghost" onPress={() => goReplace('/games')} style={{ flex: 1 }} />
+              <Plate label="Progress" kind="ghost" onPress={() => go('/progress')} style={{ flex: 1 }} />
+            </View>
           </View>
         </View>
       </Page>

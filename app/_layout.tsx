@@ -1,11 +1,12 @@
 import { useFonts } from 'expo-font'
-import * as ScreenOrientation from 'expo-screen-orientation'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import 'react-native-reanimated'
 
 import { AppProviders } from '@/components/app-providers'
+import { NoticeHost } from '@/features/app/notice'
+import { applyLayout } from '@/features/layout/layout-prefs'
 import { warmUp } from '@/features/sound/sound'
 import { LevelUpOverlay } from '@/features/player/level-up-overlay'
 import { colors, fontFiles } from '@/theme'
@@ -13,7 +14,7 @@ import { colors, fontFiles } from '@/theme'
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontFiles)
   useEffect(() => {
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {})
+    applyLayout()
     warmUp()
   }, [])
   if (!fontsLoaded) return null
@@ -32,6 +33,7 @@ export default function RootLayout() {
         />
       </Stack>
       <LevelUpOverlay />
+      <NoticeHost />
     </AppProviders>
   )
 }

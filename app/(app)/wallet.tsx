@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import { colors } from '@/theme'
 import { useSigner } from '@/data/signer'
@@ -31,8 +31,12 @@ export default function Wallet() {
     }
   }
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
-      <Card style={{ flex: 1, gap: 8 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+      showsVerticalScrollIndicator={false}
+    >
+      <Card style={{ gap: 8 }}>
         <T v="label">REAL BALANCE · DEVNET TEST USDC</T>
         <T v="title" color={colors.cyan}>
           ${fmt(p.usdc)}
@@ -42,12 +46,12 @@ export default function Wallet() {
         </T>
         <T v="h1">{fmt(p.practice, 0)}</T>
         <Plate label="Top up practice" kind="ghost" onPress={p.topUpPractice} style={{ minHeight: 38 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
           <Gold />
           <T v="num">{p.gold.toLocaleString()} Gold</T>
         </View>
       </Card>
-      <Card style={{ flex: 1, gap: 8 }}>
+      <Card style={{ gap: 8 }}>
         <T v="h2">Move test USDC</T>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {[10, 25, 50, 100].map((n) => (
@@ -71,6 +75,6 @@ export default function Wallet() {
         ) : null}
         <T v="small">Devnet test money only. The wallet prompt appears for each move.</T>
       </Card>
-    </View>
+    </ScrollView>
   )
 }

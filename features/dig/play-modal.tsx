@@ -5,7 +5,10 @@ import Animated, { FadeIn } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useSeekerWallet } from '@/components/seeker-wallet-provider'
-import { GOLD_BOOST, RISKS, type Risk } from '@/data/dig-engine'
+import { RISKS, type Risk } from '@/data/dig-engine'
+
+/** The risk levels on offer: Normal and Wild (Safe and the Gold vein are retired). */
+const CHOICES: Risk[] = ['normal', 'wild']
 import { digApi, digEnabled, type DigConfig } from '@/data/dig-live'
 import { MOCK_WALLET } from '@/data/dig-mock'
 import { useDigUi } from '@/features/dig/ui-store'
@@ -29,7 +32,7 @@ const minutes = (s: number) => (s < 60 ? `${s} sec` : `${s / 60} min`)
 const priceText = (p: number | null) => (p == null ? '…' : p >= 1 ? `$${fmt(p)}` : `$${p.toPrecision(3)}`)
 
 /**
- * The play modal: token, time, risk, the Gold vein spice, then play. Practice starts a local timed session;
+ * The play modal: token, time, risk (Normal or Wild), then play. Practice starts a local timed session;
  * real money deposits into the vault first (wallet, or on a local test chain a throwaway test wallet).
  */
 export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -128,7 +131,7 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
   const startPractice = () => {
     if (!duration) return
     ui.setLive(null)
-    ui.setPractice({ durationSecs: duration, risk: ui.risk, gold: ui.gold })
+    ui.setPractice({ durationSecs: duration, risk: ui.risk, gold: false })
     sfx('start')
     onClose()
     go('/dig/play')
@@ -139,7 +142,14 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
     setError(null)
     try {
       setStep('prepare')
-      const created = await digApi.create(address, ui.mineId, duration, deposit, { risk: ui.risk, gold: ui.gold })
+      const me = usePlayer.getState()
+      const created = await digApi.create(address, ui.mineId, duration, deposit, {
+        risk: ui.risk,
+        gold: false,
+        name: me.displayName,
+        handle: me.username,
+        face: me.equipped.character,
+      })
       let tx = ''
       if (!demo && !connected && testWallet) {
         tx = (await digApi.devSign(testWallet, created.tx)).tx
@@ -164,9 +174,10 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
 
   // Full screen at any size: everything is laid out with flex, and type and control heights scale with the
   // screen height, so nothing overflows or scrolls on small or large phones.
-  const k = Math.min(Math.max(dims.height / 400, 0.78), 1.35)
+  const portrait = dims.height > dims.width
+  const k = Math.min(Math.max(Math.min(dims.height, dims.width) / 400, 0.78), 1.35)
   const f = (n: number) => Math.round(n * k)
-  const compact = dims.height < 340
+  const compact = Math.min(dims.height, dims.width) < 340
   const ctl = { height: f(34) }
 
   return (
@@ -176,7 +187,7 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
       animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      supportedOrientations={['landscape']}
+      supportedOrientations={['portrait']}
       onRequestClose={onClose}
     >
       <Animated.View entering={FadeIn.duration(180)} style={s.screen}>
@@ -237,10 +248,17 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
             </Pressable>
           </View>
 
-          <View style={{ flex: 1, flexDirection: 'row', gap: f(14), minHeight: 0 }}>
+          <View style={{ flex: 1, flexDirection: portrait ? 'column' : 'row', gap: f(14), minHeight: 0 }}>
             {/* choices */}
-            <View style={{ flex: 1.6, justifyContent: 'space-between', minHeight: 0 }}>
-              <Section label="TOKEN" f={f}>
+            <View
+              style={{
+                flex: portrait ? undefined : 1.6,
+                gap: portrait ? f(12) : 0,
+                justifyContent: 'space-between',
+                minHeight: 0,
+              }}
+            >
+              <Section label="TOKEN" f={f} layout={portrait ? 'grid' : 'row'}>
                 {(cfg?.mines ?? []).map((m) => {
                   const on = ui.mineId === m.id
                   return (
@@ -250,7 +268,12 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
                         sfx('tap')
                         ui.setMine(m.id)
                       }}
-                      style={[s.cell, { height: f(compact ? 50 : 58) }, on && s.cellPink]}
+                      style={[
+                        s.cell,
+                        { height: f(compact ? 50 : 58) },
+                        portrait && { flexBasis: '40%', flexGrow: 1 },
+                        on && s.cellPink,
+                      ]}
                     >
                       <T v="h2" style={{ fontSize: f(15) }} numberOfLines={1}>
                         {m.symbol}
@@ -286,8 +309,8 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
                 ))}
               </Section>
 
-              <Section label="RISK" f={f}>
-                {(Object.keys(RISKS) as Risk[]).map((r) => {
+              <Section label="RISK" f={f} layout={portrait ? 'stack' : 'row'}>
+                {CHOICES.map((r) => {
                   const on = ui.risk === r
                   const wild = r === 'wild'
                   return (
@@ -300,16 +323,17 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
                       style={[
                         s.cell,
                         { height: f(compact ? 36 : 48), alignItems: 'flex-start', paddingHorizontal: f(10) },
+                        portrait && { flex: 0, flexBasis: 'auto', height: f(52), paddingHorizontal: f(14) },
                         on && (wild ? s.onPink : s.onCyan),
                       ]}
                     >
                       <T v="h2" style={{ fontSize: f(13) }} color={on ? (wild ? '#fff' : '#04121A') : colors.text}>
                         {RISKS[r].label}
                       </T>
-                      {compact ? null : (
+                      {compact && !portrait ? null : (
                         <T
                           v="small"
-                          style={{ fontSize: f(9) }}
+                          style={{ fontSize: f(portrait ? 11 : 9) }}
                           numberOfLines={1}
                           color={on ? (wild ? '#FFE3F0' : '#0B3A40') : colors.faint}
                         >
@@ -320,37 +344,6 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
                   )
                 })}
               </Section>
-
-              <Pressable
-                onPress={() => {
-                  sfx(ui.gold ? 'tap' : 'gold')
-                  ui.setChoice({ gold: !ui.gold })
-                }}
-                style={[s.spice, { paddingVertical: f(compact ? 6 : 9) }, ui.gold && s.spiceOn]}
-              >
-                <View
-                  style={[
-                    s.check,
-                    { width: f(22), height: f(22) },
-                    ui.gold && { backgroundColor: colors.gold, borderColor: colors.gold },
-                  ]}
-                >
-                  {ui.gold ? (
-                    <T v="h2" style={{ fontSize: f(12) }} color="#1A1200">
-                      ✓
-                    </T>
-                  ) : null}
-                </View>
-                <View style={{ flex: 1 }}>
-                  <T v="h2" style={{ fontSize: f(13) }} color={ui.gold ? colors.gold : colors.text}>
-                    GOLD VEIN
-                  </T>
-                  <T v="small" style={{ fontSize: f(10) }} color={colors.muted} numberOfLines={compact ? 1 : 2}>
-                    One cell in every column turns gold. Hit it and the win is {GOLD_BOOST}x. Other wins are 12.5%
-                    smaller.
-                  </T>
-                </View>
-              </Pressable>
             </View>
 
             {/* summary and start */}
@@ -364,7 +357,6 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
                   v={RISKS[ui.risk].label}
                   color={ui.risk === 'wild' ? colors.pinkLight : undefined}
                 />
-                <Line f={f} k="Gold vein" v={ui.gold ? 'on' : 'off'} color={ui.gold ? colors.gold : colors.muted} />
               </View>
 
               <View style={{ gap: f(7) }}>
@@ -463,13 +455,32 @@ export function PlayModal({ visible, onClose }: { visible: boolean; onClose: () 
   )
 }
 
-function Section({ label, f, children }: { label: string; f: (n: number) => number; children: ReactNode }) {
+/** A row of choices; `grid` wraps them two to a row, `stack` puts one per full-width row (portrait). */
+function Section({
+  label,
+  f,
+  children,
+  layout = 'row',
+}: {
+  label: string
+  f: (n: number) => number
+  children: ReactNode
+  layout?: 'row' | 'grid' | 'stack'
+}) {
   return (
     <View style={{ gap: f(5) }}>
       <T v="label" color={colors.muted} style={{ fontSize: f(9), letterSpacing: 2 }}>
         {label}
       </T>
-      <View style={{ flexDirection: 'row', gap: f(7) }}>{children}</View>
+      <View
+        style={{
+          flexDirection: layout === 'stack' ? 'column' : 'row',
+          flexWrap: layout === 'grid' ? 'wrap' : 'nowrap',
+          gap: f(7),
+        }}
+      >
+        {children}
+      </View>
     </View>
   )
 }

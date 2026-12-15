@@ -9,10 +9,10 @@ export default function ShareCard() {
   const p = usePlayer()
   const best = p.vault[0]
   return (
-    <View style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flex: 1, gap: 16, justifyContent: 'center' }}>
       <View
         style={{
-          width: 380,
+          alignSelf: 'stretch',
           height: 220,
           borderRadius: 20,
           borderWidth: 2,
@@ -45,7 +45,6 @@ export default function ShareCard() {
         onPress={() =>
           Share.share({ message: `I'm Level ${p.level} on Metis, ${p.finds} finds so far. metismarkets.xyz` })
         }
-        style={{ width: 140 }}
       />
     </View>
   )

@@ -1,11 +1,11 @@
-import { View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import { colors } from '@/theme'
 import { Card, Gold, T } from '@/ui/kit'
 
 export default function Currencies() {
   const col = (icon: React.ReactNode, name: string, color: string, what: string, how: string, rule: string) => (
-    <Card style={{ flex: 1, gap: 6 }}>
+    <Card style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         {icon}
         <T v="h1" color={color} style={{ fontSize: 20 }}>
@@ -41,11 +41,15 @@ export default function Currencies() {
     </View>
   )
   return (
-    <View style={{ flex: 1, gap: 8 }}>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+      showsVerticalScrollIndicator={false}
+    >
       <T v="h1" style={{ fontSize: 20 }}>
         Three things you earn
       </T>
-      <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
+      <View style={{ gap: 10 }}>
         {col(
           badge('$', '#2775CA'),
           'USDC',
@@ -71,6 +75,6 @@ export default function Currencies() {
           'Levels unlock mines, rewards and titles up to Level 50.',
         )}
       </View>
-    </View>
+    </ScrollView>
   )
 }

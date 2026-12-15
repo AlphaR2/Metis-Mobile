@@ -14,7 +14,7 @@ export default function Mines() {
   const feed = getFeed()
   const lock = (i: number) => (i === 0 ? 1 : i === 1 ? 1 : i === 2 ? 15 : 25)
   return (
-    <Cave dim={0.8}>
+    <Cave>
       <Page>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
           <Hud onPress={() => goReplace('/dig')} style={{ width: 32, paddingHorizontal: 0, justifyContent: 'center' }}>
@@ -24,7 +24,7 @@ export default function Mines() {
             Pick a mine
           </T>
         </View>
-        <View style={{ flex: 1, flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1, gap: 10 }}>
           {MINES.map((m, i) => {
             const locked = level < lock(i)
             const on = m.id === mineId
@@ -38,9 +38,9 @@ export default function Mines() {
                   borderRadius: 16,
                   padding: 12,
                   gap: 4,
-                  backgroundColor: on ? colors.pinkSoft : colors.card,
+                  backgroundColor: on ? colors.cyanSoft : colors.card,
                   borderWidth: on ? 2 : 1,
-                  borderColor: on ? colors.pink : colors.line,
+                  borderColor: on ? colors.cyan : colors.line,
                   opacity: locked ? 0.5 : 1,
                 }}
               >
@@ -53,7 +53,7 @@ export default function Mines() {
                 <T v="small">
                   Column {m.colSecs}s · swing {['low', 'medium', 'high', 'wild'][i]}
                 </T>
-                <T v="label" color={locked ? colors.gold : colors.cyan} style={{ marginTop: 'auto' }}>
+                <T v="label" color={locked ? colors.gold : colors.cyan} style={{ marginTop: 4 }}>
                   {locked ? `LEVEL ${lock(i)}` : on ? 'SELECTED' : 'OPEN'}
                 </T>
               </Pressable>

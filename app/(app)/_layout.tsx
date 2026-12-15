@@ -1,16 +1,19 @@
 import { Slot, usePathname } from 'expo-router'
 
-import { Cave, Page, TopBar } from '@/ui/kit'
+import { WalletButton } from '@/features/app/wallet-sheet'
+import { Cave, Page, TabBar, TopBar } from '@/ui/kit'
 
-const MAIN = ['/games', '/profile', '/vault', '/leaderboard', '/settings']
+/** Screens that sit right under a tab: no back button. */
+const MAIN = ['/markets', '/games']
 
 export default function AppLayout() {
   const path = usePathname()
   return (
-    <Cave dim={0.84}>
+    <Cave>
       <Page>
-        <TopBar back={!MAIN.includes(path)} />
+        <TopBar back={!MAIN.includes(path)} right={<WalletButton />} />
         <Slot />
+        <TabBar />
       </Page>
     </Cave>
   )
