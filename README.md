@@ -1,107 +1,115 @@
-# Example Expo app with Seeker Connect
+# Metis
 
-This is an example of how to use [`@solana-mobile/seeker-connect-react-native`](https://www.npmjs.com/package/@solana-mobile/seeker-connect-react-native) with Expo. `components/seeker-wallet-provider.tsx` wraps it in a React provider and builds transactions with [`@solana/kit`](https://www.npmjs.com/package/@solana/kit); the RPC client and the cluster definitions come from [`@wallet-ui/react-native-kit`](https://www.npmjs.com/package/@wallet-ui/react-native-kit).
+**Create a market on anything, let anyone discover it and make their call, and play it all as a game.**
 
-## Reset the project
+**Download the Android APK:** https://github.com/AlphaR2/Metis-Mobile/releases/tag/v1.0.0
 
-The account and network screens are here to demonstrate the SDK, not to be built on. When you are ready to start your own app, strip them out:
+Metis is a prediction-market engine on Solana, and this is its mobile app for the Solana Seeker. It has two tabs that run on the same engine:
+
+- **App**: real football markets. Browse matches, back a side, watch the price move while the game is live, then claim your winnings.
+- **Game**: Dig, a fast game played on live crypto prices from CoinGecko. Liftoff, Fights and Races are coming next.
+
+Everything runs on **Solana devnet with test USDC**. No real money is involved, and new players can claim test funds from inside the app.
+
+<p align="center"><img src="og-image.png" alt="Metis" width="720"></p>
+
+## Try it
+
+1. Download the APK from the [v1.0.0 release](https://github.com/AlphaR2/Metis-Mobile/releases/tag/v1.0.0) and install it on a Seeker, or on any Android phone with a Solana wallet.
+2. Open Metis, connect your Seeker Wallet, and create your trader.
+3. Tap **Get test money** to receive devnet USDC.
+4. **App tab:** pick a match, choose a side and a stake, and approve it in your wallet. After the result, claim from **Your bets**.
+5. **Game tab:** open Dig, pick a coin, a time and Normal or Wild, deposit, and plant where you think the price will go.
+
+## How it works
+
+### Markets (App tab)
+- **Real matches** come from the Metis oracle. Each market lists its teams, its stage (open, live, result, paid out) and its current prices.
+- **One pool before kickoff.** Every stake goes into a single pool. Once the match is live, the price moves with the game, and you can **lock in profit** by selling your position early.
+- **Settlement.** Approved reporters post the result to the Metis Oracle program, Metis Core settles the market from it, and winners **claim straight to their wallet**.
+
+### Dig (Game tab)
+- Pick **SOL, BTC, BONK or PUMP**, a session length, and **Normal** or **Wild** for bigger payouts.
+- The board rides the live price. You **plant** in the rows where you think the price will be. Safer rows pay less, and riskier rows pay more.
+- When the price line crosses a plant, the rock cracks and you keep the payout. Every session **settles from the Dig Vault program back to your wallet**.
+
+## Solana
+
+Metis uses **Seeker Connect** ([`@solana-mobile/seeker-connect-react-native`](https://www.npmjs.com/package/@solana-mobile/seeker-connect-react-native)) to sign with the Seeker Wallet. Metis never holds anyone's keys. Every action is a transaction the player approves in the wallet: backing a side, locking in profit, claiming, and depositing into or settling a Dig session.
+
+Our server builds each transaction. Before the wallet ever shows it, the app checks it ([`features/app/tx-check.ts`](features/app/tx-check.ts)): the player's wallet pays the fee, every program it calls is on a pinned list, and no accounts are hidden behind a lookup table. Anything else is refused before the wallet is asked to sign.
+
+Three Metis programs, all deployed on devnet:
+
+| Program | What it does | Address |
+| --- | --- | --- |
+| **Metis Core** | Markets: create, pool, live trading, settle, claim | [`D9qzpMLYPvUXv9GTtoQ61PdLDeLkrjs83chFHvbusnCd`](https://explorer.solana.com/address/D9qzpMLYPvUXv9GTtoQ61PdLDeLkrjs83chFHvbusnCd?cluster=devnet) |
+| **Metis Oracle** | Results from approved reporters | [`H5wQkTLZcjrSssh7NeKygRTcwXqVYJRPGTUUqdkrmLj4`](https://explorer.solana.com/address/H5wQkTLZcjrSssh7NeKygRTcwXqVYJRPGTUUqdkrmLj4?cluster=devnet) |
+| **Dig Vault** | Game deposits, payouts and session settlement | [`4RXPYZwKm5rZqfmXrwNHG37JYKFnnLicftm4ytt3CHy3`](https://explorer.solana.com/address/4RXPYZwKm5rZqfmXrwNHG37JYKFnnLicftm4ytt3CHy3?cluster=devnet) |
+
+## CoinGecko
+
+CoinGecko is the live price layer:
+
+- **Dig** draws its board from CoinGecko's **on-chain trade stream** (the `OnchainTrade` WebSocket channel) for the busiest Solana pools of each coin. Trades are grouped into one-second buckets and volume-weighted, and the coin's `/simple/price` anchors the level. If the stream drops, REST prices keep the game going.
+- **The App tab** shows live SOL, BTC, BONK and PUMP prices beside the markets.
+- **No API key ships in the app.** Every CoinGecko call goes through our own server, which the app reaches at a public URL.
+
+## Architecture
+
+```
+Seeker app (this repo)
+  ├─ Seeker Connect ─────────────► Seeker Wallet (signs every transaction)
+  ├─ Metis aggregator (public URL) ─ lists markets, builds transactions, reads positions
+  └─ Metis worker (public URL)
+       ├─ /dig/v1/*  Dig sessions + CoinGecko price proxy
+       └─ /m/v1/*    match director + test-money faucet
+                         │
+                         ▼
+            Solana devnet: Metis Core · Metis Oracle · Dig Vault
+```
+
+The programs, the aggregator and the worker live in the Metis engine repository. This repo is the mobile client.
+
+## Build from source
+
+Requirements: Node 22.13 or newer, Android Studio or a connected Android device, and the [Expo](https://expo.dev) tooling.
 
 ```bash
-npm run reset-project
-pnpm run reset-project
-bun run reset-project
-yarn reset-project
+npm install
+cp .env.example .env   # two public URLs: the aggregator and the worker. No secrets.
+npx expo run:android
 ```
 
-Run it with the package manager you created the app with. The script writes the instructions it leaves behind for whichever one invoked it, so reaching for `npm` here in a pnpm app leaves you with a README telling you to run `npm`.
-
-It lists what it is about to delete and asks before touching anything. What it keeps is the wiring — the crypto polyfill, the providers and the app config. What it deletes is everything built on top: the account screens, the network switcher and its read queries, the formatting helpers and the tests covering them.
-
-The switcher goes because `SeekerWalletProvider` takes a single cluster, so a blank app has no use for a list to pick from. `constants/app-config.ts` is rewritten to hold one cluster — carried over from whichever network was configured first, so a project already pointed at mainnet stays there — and `components/app-providers.tsx` passes it straight to the provider.
-
-`app/index.tsx` becomes an empty screen, `components/app-providers.test.tsx` is left behind so the suite still covers the wiring, the demo-only dependency is dropped from `package.json`, and the README is replaced with one describing what is left.
-
-Pass `--yes` to skip the prompt. npm needs a `--` separator to forward the flag; the others do not:
+Build an installable APK with EAS:
 
 ```bash
-npm run reset-project -- --yes
-pnpm run reset-project --yes
+npx eas-cli build --platform android --profile preview
 ```
 
-If you already know you want a blank app, pass `--reset-project` when you create the project and the reset runs for you,
-before dependencies are installed so the demo-only dependency never gets installed at all:
+### Tests
 
 ```bash
-npx create-solana-dapp@latest my-app --template metis-arcade --reset-project
+npm run test        # Vitest: transaction checks, money maths, schemas, Dig engine, player progression
+npm run ci          # type check, lint, format check and tests
+npm run e2e         # emulator + fakewallet end-to-end run (needs an emulator)
 ```
 
-## Testing
+## Project layout
 
-Tests run on [Vitest](https://vitest.dev) with [React Native Testing Library](https://callstack.github.io/react-native-testing-library/). No emulator, device or wallet app is needed, so the whole suite runs in a couple of seconds and works in CI.
+| Path | What's there |
+| --- | --- |
+| `app/` | Screens (Expo Router): onboarding, the App and Game tabs, profile, vault, leaderboard, settings |
+| `features/app/` | Markets: API client, response schemas, transaction checks, money maths, wallet sheet |
+| `features/dig/` | The Dig board, the play window and the price-riding cart |
+| `data/` | Dig engine, live price feed, wallet signer |
+| `components/seeker-wallet-provider.tsx` | Seeker Connect wiring |
+| `ui/`, `theme.ts` | Shared components and the design tokens |
 
-```bash
-npm run test           # run once
-npm run test:watch     # re-run on change
-npm run test:coverage  # run once with a coverage report
-```
+## Built with
 
-`npm run ci` runs the suite alongside the type check, linter and formatter.
+Expo · React Native · Seeker Connect · `@solana/kit` · CoinGecko API · Skia · Zustand · TanStack Query
 
-### Three layers of tests
+## License
 
-L1 and L2 both run on every commit and need nothing but Node. L3 drives the built app on an emulator against a real wallet app, so it runs when you ask for it.
-
-| Layer  | Scope                                         | Example                                                                             |
-| ------ | --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| **L1** | Pure functions, no React                      | [`ellipsify.test.ts`](utils/ellipsify.test.ts)                                      |
-| **L2** | Components and hooks, wallet transport mocked | [`account-feature-index.test.tsx`](features/account/account-feature-index.test.tsx) |
-| **L3** | The built app, a real emulator, a real wallet | [`e2e/fakewallet.sh`](e2e/fakewallet.sh)                                            |
-
-**L1** tests import a function and assert on its output — the formatting helpers in [`utils/`](utils) are the whole of it, because that is the whole of this template's logic that does not need React.
-
-Transaction building is deliberately _not_ tested at L1. Building the memo instruction is a single call into [`@solana-program/memo`](https://www.npmjs.com/package/@solana-program/memo); wrapping it in a function just to unit test it would only assert that a dependency and a template string work. What is worth pinning is that pressing the button hands the wallet the right instruction, and that is an L2 assertion. Extract a helper when a transaction grows logic of its own — branching, several instructions, computed amounts — and test it at L1 then.
-
-**L3** tests are the only ones that prove the app can actually talk to a wallet, because they are the only ones that do not mock the transport. They drive the emulator through `adb`, hand off to [fakewallet](https://github.com/solana-mobile/mobile-wallet-adapter), and come back — including the paths where the wallet declines or fails, which is where unhandled rejections hide. They need an emulator and a wallet APK, so they sit outside `npm run ci`; see [`e2e/README.md`](e2e/README.md).
-
-```bash
-npm run e2e
-```
-
-**L2** tests render real components and press real buttons. The only thing replaced is the Seeker Connect transport — `useSeekerWallet()` is mocked so that no wallet app is launched and no RPC request leaves the process:
-
-```tsx
-vi.mock('@/components/seeker-wallet-provider', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/components/seeker-wallet-provider')>()),
-  useSeekerWallet: () => wallet.current,
-}))
-```
-
-Everything else — `View`, `Text`, `Button`, React Query, the network provider — is the real implementation. Shared helpers live in [`test/test-utils.tsx`](test/test-utils.tsx): `renderWithProviders` wraps a tree in a fresh React Query client, and `createSeekerWalletMock` builds the stand-in wallet.
-
-### Writing tests
-
-A few conventions worth knowing before you add to the suite.
-
-**`render` is async.** React Native Testing Library v14 returns a promise from `render`, `fireEvent` and `rerender`. Await them, and query through the awaited result rather than the `screen` global:
-
-```tsx
-const screen = await renderWithProviders(<AccountFeatureIndex />)
-await fireEvent.press(screen.getByRole('button', { name: /sign transaction/i }))
-```
-
-The `screen` export is reassigned internally by `render`, which a static ESM import will not observe — so it stays stuck on the "render has not been called" stub. The awaited render result carries the same queries and always works.
-
-**Match button labels case-insensitively.** Android's `Button` uppercases its title, so the rendered text is `SIGN TRANSACTION`. A `/sign transaction/i` regex keeps tests readable and platform-independent. Anchor it (`/^connect$/i`) when one label is a substring of another.
-
-**Prefer roles over text.** `getByRole('button', { name: ... })` asserts the element is actually reachable by assistive technology, which `getByText` does not.
-
-### How it works
-
-[`vitest-native`](https://github.com/danfry1/vitest-native) makes React Native loadable under Vitest: it applies the Babel transform React Native's Flow-typed source needs and mocks the native module boundary. Configuration lives in [`vitest.config.mts`](vitest.config.mts).
-
-Tests execute the real `react-native` package rather than a reimplementation, so the rendered tree contains genuine host components (`RCTView`, `RCTText`) with real accessibility props. The platform is pinned to `android`, matching Mobile Wallet Adapter, and presets supply native mocks for Reanimated, Gesture Handler, Safe Area Context and Async Storage.
-
-The config file uses the `.mts` extension because this package is CommonJS; a plain `vitest.config.ts` would be loaded as CJS and fail.
-
-> React Native Testing Library v14 requires Node 22.13 or newer.
-# Metis-Mobile
+Apache 2.0. See [LICENSE](LICENSE).
